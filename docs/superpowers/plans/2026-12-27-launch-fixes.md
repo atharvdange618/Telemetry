@@ -218,12 +218,14 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Steps**
 
-- [ ] **Needs Atharv:** On the server, run `SELECT rolname, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user;` as the app user.
-- [ ] Add `docs/database-role.sql` that creates a `telemetry_app` role with only `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on the app tables, plus default privileges for future tables.
-- [ ] Document running migrations with a separate owner role and the app with `telemetry_app`.
+- [x] **Needs Atharv:** On the server, run `SELECT rolname, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user;` as the app user. The `telemetry` role is not a superuser and cannot create databases or roles, but it owns all 7 tables.
+- [x] Add `docs/database-role.sql` that creates a `telemetry_app` role with only `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on the app tables, plus default privileges for future tables.
+- [x] Document running migrations with a separate owner role and the app with `telemetry_app`.
 - [ ] **Needs Atharv:** Apply it in production and switch `DATABASE_URL`.
 
 **Done when:** The production app user has `rolsuper = false` and cannot drop tables, and `/ready` still returns 200.
+
+**Local verification:** On disposable Postgres 17, the API ran as `telemetry_app` through site, tracking, stats, export, and share link routes, including cascade deletes. The role could not drop, truncate, alter, or create tables, and could not read `_prisma_migrations`. A table the owner created later was writable by `telemetry_app`. In a browser against the Docker stack running as `telemetry_app`, creating, tracking, viewing, sharing, exporting, renaming, and deleting a site all worked, and the deleted site's share link was removed.
 
 ### L09. Security headers
 

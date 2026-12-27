@@ -207,6 +207,22 @@ npm start
 
 Serve the dashboard over HTTPS and proxy its `/backend` requests to Fastify. Use the routes in `dashboard/vercel.json` and strip the `/backend` prefix upstream. Set `FRONTEND_URL` to the dashboard origin and `BASE_URL` to that origin plus `/backend`. Set the GitHub OAuth callback URL to `BASE_URL` plus `/login/github/callback`. Set `VITE_API_URL` to the public API origin when building the dashboard so the tracking snippet points directly to the API.
 
+#### Database roles
+
+Run the API as a role that can only read and write rows, and keep the table owner for migrations. After the first migration, run this as a Postgres superuser, with `owner` set to the role that owns the tables:
+
+```bash
+psql -d telemetry -v owner=telemetry -f docs/database-role.sql
+```
+
+Set a password for the new role with `\password telemetry_app` in `psql`, then point the API's `DATABASE_URL` at `telemetry_app`. Keep the owner's URL in a separate file the API never loads, such as `.env.migrate`, and use it for migrations:
+
+```bash
+(set -a; . ./.env.migrate; set +a; npm exec --no -- prisma migrate deploy)
+```
+
+Tables that later migrations create get the same row access automatically.
+
 Alternatively, process managers like PM2 can be used:
 
 ```bash
