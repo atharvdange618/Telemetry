@@ -19,9 +19,7 @@ describe("Vercel headers", () => {
   });
 
   it("limits what dashboard pages can load", () => {
-    const policy = Object.entries(headersFor("/((?!backend/).*)")).find(([key]) =>
-      key.startsWith("Content-Security-Policy"),
-    )?.[1];
+    const policy = headersFor("/((?!backend/).*)")["Content-Security-Policy"];
     expect(policy?.split("; ")).toEqual([
       "default-src 'self'",
       "img-src 'self' data: https://avatars.githubusercontent.com",

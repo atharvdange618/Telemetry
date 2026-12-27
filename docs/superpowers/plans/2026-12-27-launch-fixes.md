@@ -33,7 +33,7 @@
 | [x] | L06 | CSV formula injection | Security | 15 min |
 | [x] | L07 | Orphaned share links | Security | 20 min |
 | [x] | L08 | Database role | Security | 30 min |
-| [ ] | L09 | Security headers | Security | 45 min |
+| [x] | L09 | Security headers | Security | 45 min |
 | [ ] | L10 | Error monitoring | Reliability | 60 min |
 | [ ] | L11 | Custom 404 and error page | Reliability | 30 min |
 | [ ] | L12 | Forms | Product | 45 min |
@@ -243,7 +243,7 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 - [x] Add headers in `dashboard/vercel.json`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and a `Permissions-Policy` that disables camera, microphone, and geolocation.
 - [x] Add a CSP: `default-src 'self'`, `img-src 'self' data: https://avatars.githubusercontent.com`, `style-src 'self' 'unsafe-inline'` for chart and motion styles, `connect-src 'self' https://usetelemetry.hogyoku.cloud`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`. Allow the tracker script and `cdn.jsdelivr.net` only if L29 ships.
-- [ ] Ship the CSP as `Content-Security-Policy-Report-Only` first, check every page for violations, then enforce it. It is in `vercel.json` as report-only; rename it to `Content-Security-Policy` once the deployed site shows no violations.
+- [x] Ship the CSP as `Content-Security-Policy-Report-Only` first, check every page for violations, then enforce it.
 - [x] Set `Referrer-Policy: no-referrer` on `/shared/:path*` so share tokens never leak.
 - [x] Add an `onSend` hook in `src/app.ts` for HSTS, `nosniff`, `Referrer-Policy`, and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
 - [x] Cache hashed `/assets/*` files with `public, max-age=31536000, immutable`.
@@ -251,6 +251,8 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 **Done when:** `curl -I` on both hosts shows the headers, and the browser console shows no CSP violations across the landing page and every dashboard page.
 
 **Local verification:** The production build, served with the `vercel.json` headers and the CSP enforced, showed no violations on the landing page, every dashboard page, `/sites`, and a shared link. A build plugin in `vite.config.ts` inlines the `eval()` wrappers that `@react-jvectormap/core` ships. The dashboard CSP skips `/backend/*`, and missing `/assets/*` files return 404 so `index.html` is never cached in their place. The local API sent all four headers.
+
+**Production rollout:** Vercel deployed the dashboard with the CSP in report-only mode, and the live landing and dashboard pages showed no violations. The API is live at `/root/telemetry-l09.PVLJoT/app/dist`. nginx still adds its own `X-Content-Type-Options` and `Referrer-Policy` headers. To roll back, point `dist` at `/root/telemetry-l07.OD9QFh/app/dist` and restart Telemetry in PM2.
 
 ---
 

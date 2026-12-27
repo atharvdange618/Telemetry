@@ -13,7 +13,7 @@
       "source": "/((?!backend/).*)",
       "headers": [
         {
-          "key": "Content-Security-Policy-Report-Only",
+          "key": "Content-Security-Policy",
           "value": "default-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://usetelemetry.hogyoku.cloud; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         }
       ]
