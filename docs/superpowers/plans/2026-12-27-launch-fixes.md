@@ -44,7 +44,7 @@
 | [ ] | L17 | Cookie consent and owner guidance | Legal | 20 min |
 | [ ] | L18 | Broken documentation link | Content | 15 min |
 | [ ] | L19 | FAQ and landing copy | Content | 10 min |
-| [ ] | L20 | Fonts | Performance | 25 min |
+| [x] | L20 | Fonts | Performance | 25 min |
 | [ ] | L21 | Page load speed | Performance | 60 min |
 | [ ] | L22 | Color contrast | Accessibility | 40 min |
 | [ ] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
@@ -403,12 +403,14 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Remove both `<link>` tags.
-- [ ] Self-host the Geist and Geist Mono variable `woff2` files in `dashboard/src/assets/fonts/`, with their OFL license file.
-- [ ] Subset them to Latin so the pair stays under the 100 KB font budget.
-- [ ] Declare `@font-face` with `font-display: swap` in `index.css` and preload the sans file.
+- [x] Remove both `<link>` tags.
+- [x] Self-host the Geist and Geist Mono variable `woff2` files in `dashboard/src/assets/fonts/`, with their OFL license file.
+- [x] Subset them to Latin so the pair stays under the 100 KB font budget.
+- [x] Declare `@font-face` with `font-display: swap` in `index.css` and preload the sans file.
 
 **Done when:** The network panel shows both fonts loading with 200 from the site's own origin, and total font transfer is under 100 KB.
+
+**Local verification:** Both fonts loaded with 200 from the production build's own origin, about 54 KB in total. Setting `--font-mono` in `@theme` was needed because Tailwind's default `font-mono` utility overrode the base rule.
 
 ### L21. Page load speed
 
