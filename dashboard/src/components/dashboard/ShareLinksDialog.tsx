@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { API_URL } from "@/lib/api";
+import { getShareUrl } from "@/lib/share-links";
 import {
   Dialog,
   DialogContent,
@@ -63,24 +64,8 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
     },
   });
 
-  const getShareUrl = (link: ShareLink) => {
-    const base = window.location.origin;
-    const params = new URLSearchParams();
-    const config = link.config;
-    if (config?.period) params.set("period", config.period);
-    if (config?.startDate) params.set("startDate", config.startDate);
-    if (config?.endDate) params.set("endDate", config.endDate);
-    if (config?.segments) {
-      for (const [k, v] of Object.entries(config.segments)) {
-        if (v) params.set(k, v);
-      }
-    }
-    const qs = params.toString();
-    return `${base}/shared/${link.token}${qs ? `?${qs}` : ""}`;
-  };
-
   const handleCopy = async (link: ShareLink) => {
-    await navigator.clipboard.writeText(getShareUrl(link));
+    await navigator.clipboard.writeText(getShareUrl(link.token));
     setCopiedId(link.id);
     setTimeout(() => setCopiedId(null), 2000);
   };

@@ -334,7 +334,7 @@ export async function getDevices({
   return { devices: { mobile, tablet, desktop } };
 }
 
-export async function getEngagement({
+async function readEngagement({
   tenantId,
   startDate,
   endDate,
@@ -371,6 +371,24 @@ export async function getEngagement({
   const avgPagesPerSession =
     totalSessions > 0 ? events.length / totalSessions : 0;
 
+  return {
+    sessionsByVisitor,
+    totalVisitors,
+    avgPagesPerSession: parseFloat(avgPagesPerSession.toFixed(1)),
+  };
+}
+
+// Engagement from the chosen range alone, for shared views.
+export async function getInRangeEngagement(params: MetricsParams) {
+  const { avgPagesPerSession, totalVisitors } = await readEngagement(params);
+  return { avgPagesPerSession, totalVisitors };
+}
+
+export async function getEngagement(params: MetricsParams) {
+  const { tenantId, startDate, endDate, segments } = params;
+  const { sessionsByVisitor, totalVisitors, avgPagesPerSession } =
+    await readEngagement(params);
+
   const durationMs = endDate.getTime() - startDate.getTime();
   const prevStart = new Date(startDate.getTime() - durationMs);
 
@@ -392,7 +410,7 @@ export async function getEngagement({
   const newVisitors = totalVisitors - returning;
 
   return {
-    avgPagesPerSession: parseFloat(avgPagesPerSession.toFixed(1)),
+    avgPagesPerSession,
     newVisitors,
     returningVisitors: returning,
     totalVisitors,

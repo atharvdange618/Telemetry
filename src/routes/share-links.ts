@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { ZodError } from "zod";
+import { ZodError, type z } from "zod";
 import { randomBytes } from "crypto";
 import { authHook } from "../hooks/auth";
 import { prisma } from "../lib/prisma";
@@ -26,32 +26,36 @@ function generateToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
-function resolveDateRange(query: {
-  period?: string;
-  startDate?: string;
-  endDate?: string;
-}) {
+type ShareLinkConfig = z.infer<typeof shareLinkBodySchema.shape.config>;
+type SavedConfig = ShareLinkConfig & { period: NonNullable<ShareLinkConfig["period"]> };
+
+function readConfig(config: Prisma.JsonValue): SavedConfig | null {
+  const parsed = shareLinkBodySchema.shape.config.safeParse(config);
+  if (!parsed.success) return null;
+  return { ...parsed.data, period: parsed.data.period ?? "24h" };
+}
+
+function resolveDateRange(config: SavedConfig) {
   const now = new Date();
-  if (query.startDate && query.endDate) {
+  if (config.startDate && config.endDate) {
     return {
-      startDate: new Date(query.startDate),
-      endDate: new Date(query.endDate),
+      startDate: new Date(config.startDate),
+      endDate: new Date(config.endDate),
     };
   }
-  const periodMap: Record<string, number> = {
+  const periodMap: Record<SavedConfig["period"], number> = {
     "24h": 1,
     "7d": 7,
     "30d": 30,
     "90d": 90,
   };
-  const days = periodMap[query.period || "24h"] || 1;
   const startDate = new Date(now);
-  startDate.setDate(startDate.getDate() - days);
+  startDate.setDate(startDate.getDate() - periodMap[config.period]);
   return { startDate, endDate: now };
 }
 
-function segmentFilters(config: Record<string, string | undefined>) {
-  const filters: Record<string, any> = {};
+function segmentFilters(config: NonNullable<ShareLinkConfig["segments"]>) {
+  const filters: MetricsParams["segments"] = {};
   if (config.browser) filters.browser = config.browser;
   if (config.os) filters.os = config.os;
   if (config.country) filters.country = config.country;
@@ -173,7 +177,8 @@ export async function shareLinksRoutes(app: FastifyInstance) {
         include: { user: { select: { name: true } } },
       });
 
-      if (!shareLink) {
+      const config = shareLink && readConfig(shareLink.config);
+      if (!shareLink || !config) {
         return reply.code(404).send({ message: "Share link not found" });
       }
 
@@ -185,7 +190,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
       return {
         id: shareLink.id,
         label: shareLink.label || tenant?.name || "Dashboard",
-        config: shareLink.config,
+        config,
         createdAt: shareLink.createdAt,
       };
     } catch (error) {
@@ -207,9 +212,8 @@ export async function shareLinksRoutes(app: FastifyInstance) {
     ["locations", metrics.getLocations],
     ["cities", metrics.getCities],
     ["devices", metrics.getDevices],
-    ["engagement", metrics.getEngagement],
+    ["engagement", metrics.getInRangeEngagement],
     ["campaigns", metrics.getCampaigns],
-    ["compare", metrics.getCompare],
     ["browsers", metrics.getBrowsers],
     ["os", metrics.getOperatingSystems],
     ["languages", metrics.getLanguages],
@@ -217,7 +221,6 @@ export async function shareLinksRoutes(app: FastifyInstance) {
     ["scroll-depth", metrics.getScrollDepth],
     ["performance", metrics.getPerformance],
     ["outbound", metrics.getOutbound],
-    ["insights", metrics.getInsights],
   ]);
 
   app.get("/api/shared/:token/stats/:type", { onRequest: limitSharedViews }, async (request, reply) => {
@@ -225,7 +228,8 @@ export async function shareLinksRoutes(app: FastifyInstance) {
       const { token, type } = request.params as { token: string; type: string };
       const shareLink = await prisma.shareLink.findUnique({ where: { token } });
 
-      if (!shareLink) {
+      const config = shareLink && readConfig(shareLink.config);
+      if (!shareLink || !config) {
         return reply.code(404).send({ message: "Share link not found" });
       }
 
@@ -234,27 +238,17 @@ export async function shareLinksRoutes(app: FastifyInstance) {
         return reply.code(400).send({ message: `Unknown stats type: ${type}` });
       }
 
-      const config = shareLink.config as Record<string, any>;
-      const query = request.query as Record<string, string>;
-
-      const params = {
-        tenantId: shareLink.tenantId,
-        period: query.period || config.period || "24h",
-        startDate: query.startDate || config.startDate,
-        endDate: query.endDate || config.endDate,
-        ...((config.segments as Record<string, string>) || {}),
-      };
-
-      const { startDate, endDate } = resolveDateRange(params);
-      const segments = segmentFilters(params as Record<string, string>);
+      // Viewers see only the owner's saved range and filters. The timezone
+      // only moves chart bucket boundaries.
+      const { tz } = request.query as { tz?: unknown };
+      const { startDate, endDate } = resolveDateRange(config);
 
       const data = await handler({
         tenantId: shareLink.tenantId,
         startDate,
         endDate,
-        segments,
-        timeZone:
-          query.tz && isValidTimeZone(query.tz) ? query.tz : undefined,
+        segments: segmentFilters(config.segments ?? {}),
+        timeZone: typeof tz === "string" && isValidTimeZone(tz) ? tz : undefined,
       });
       return data;
     } catch (error) {

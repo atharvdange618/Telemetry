@@ -5,7 +5,6 @@ import type {
   BrowsersResponse,
   CampaignsResponse,
   CitiesResponse,
-  CompareResponse,
   DevicesResponse,
   EngagementResponse,
   GoalsResponse,
@@ -25,8 +24,7 @@ import type {
 } from "@/lib/types/dashboard.types";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, Users, TrendingUp, BarChart3, Timer, Scroll, AlertCircle, ExternalLink, FileText, Link2, MapPin, Megaphone, Target } from "lucide-react";
-import { useSearchParams, useParams } from "react-router-dom";
-import { useMemo } from "react";
+import { useParams } from "react-router-dom";
 
 import { StatCard } from "@/components/dashboard/StatCard";
 import { LocationSection } from "@/components/dashboard/LocationSection";
@@ -37,6 +35,12 @@ import { CampaignsSection } from "@/components/dashboard/CampaignsSection";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { toOutboundRows } from "@/lib/utils";
+import { formatSharePeriod } from "@/lib/share-links";
+
+// The API takes the range and filters from the saved link.
+const queryParams = new URLSearchParams({
+  tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+}).toString();
 
 const fetchAPI = async <T,>(url: string): Promise<T> => {
   const res = await fetch(url);
@@ -46,7 +50,6 @@ const fetchAPI = async <T,>(url: string): Promise<T> => {
 
 export default function SharedDashboardPage() {
   const { token } = useParams<{ token: string }>();
-  const [searchParams] = useSearchParams();
 
   const { data: viewData, isLoading: isLoadingView, error: viewError } =
     useQuery<SharedViewResponse>({
@@ -58,37 +61,6 @@ export default function SharedDashboardPage() {
     });
 
   const endpoint = `${API_URL}/api/shared/${token}/stats`;
-  const queryParams = useMemo(() => {
-    const params = new URLSearchParams({
-      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    });
-    const period = searchParams.get("period") || viewData?.config?.period || "24h";
-    const startDate = searchParams.get("startDate") || viewData?.config?.startDate;
-    const endDate = searchParams.get("endDate") || viewData?.config?.endDate;
-
-    if (startDate && endDate) {
-      params.set("startDate", startDate);
-      params.set("endDate", endDate);
-    } else {
-      params.set("period", period);
-    }
-
-    const segments = viewData?.config?.segments || {};
-    const browser = searchParams.get("browser") || segments.browser;
-    const os = searchParams.get("os") || segments.os;
-    const country = searchParams.get("country") || segments.country;
-    const language = searchParams.get("language") || segments.language;
-    const device = searchParams.get("device") || segments.device;
-
-    if (browser) params.set("browser", browser);
-    if (os) params.set("os", os);
-    if (country) params.set("country", country);
-    if (language) params.set("language", language);
-    if (device) params.set("device", device);
-
-    return params.toString();
-  }, [searchParams, viewData]);
-
   const enabled = !!token && !!viewData;
   const queryKey = ["shared", token, queryParams];
 
@@ -128,7 +100,7 @@ export default function SharedDashboardPage() {
     enabled,
   });
 
-  const { data: engagementData, isPending: engagementPending } = useQuery<EngagementResponse>({
+  const { data: engagementData, isPending: engagementPending } = useQuery<Pick<EngagementResponse, "avgPagesPerSession" | "totalVisitors">>({
     queryKey: [...queryKey, "engagement"],
     queryFn: () => fetchAPI(`${endpoint}/engagement?${queryParams}`),
     enabled,
@@ -182,12 +154,6 @@ export default function SharedDashboardPage() {
     enabled,
   });
 
-  const { data: compareData } = useQuery<CompareResponse>({
-    queryKey: [...queryKey, "compare"],
-    queryFn: () => fetchAPI(`${endpoint}/compare?${queryParams}`),
-    enabled,
-  });
-
   const { data: goalsData } = useQuery<GoalsResponse>({
     queryKey: [...queryKey, "goals"],
     queryFn: () => fetchAPI(`${endpoint}/goals?${queryParams}`),
@@ -238,7 +204,10 @@ export default function SharedDashboardPage() {
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight truncate font-heading">
               {isLoadingView ? "Loading..." : label}
             </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Shared analytics view</p>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Shared analytics view
+              {viewData && ` · ${formatSharePeriod(viewData.config)}`}
+            </p>
           </div>
         </div>
       </header>
@@ -249,14 +218,12 @@ export default function SharedDashboardPage() {
             title="Page Views"
             value={summary?.pageViews ?? 0}
             icon={Eye}
-            change={compareData?.pageViews?.change}
             isLoading={isLoadingSummary}
           />
           <StatCard
             title="Unique Visitors"
             value={summary?.uniqueVisitors ?? 0}
             icon={Users}
-            change={compareData?.uniqueVisitors?.change}
             isLoading={isLoadingSummary}
           />
           <StatCard

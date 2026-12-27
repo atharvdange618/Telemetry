@@ -170,8 +170,8 @@ export const shareLinkBodySchema = z.object({
   label: z.string().max(100).optional(),
   config: z.object({
     period: z.enum(["24h", "7d", "30d", "90d"]).optional(),
-    startDate: z.string().optional(),
-    endDate: z.string().optional(),
+    startDate: z.string().datetime().optional(),
+    endDate: z.string().datetime().optional(),
     segments: z.object(segmentFilters).optional(),
   }),
 });

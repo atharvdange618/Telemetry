@@ -29,7 +29,7 @@
 | [ ] | L02 | Session cookie flags | Security | 90 min |
 | [x] | L03 | CSRF protection | Security | 30 min |
 | [x] | L04 | Request limits and input caps | Security | 45 min |
-| [ ] | L05 | Share link scope | Security | 30 min |
+| [x] | L05 | Share link scope | Security | 30 min |
 | [ ] | L06 | CSV formula injection | Security | 15 min |
 | [ ] | L07 | Orphaned share links | Security | 20 min |
 | [ ] | L08 | Database role | Security | 30 min |
@@ -171,15 +171,18 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Steps**
 
-- [ ] Build shared stats params only from the saved `config`. Keep `tz` from the query, since it only shifts chart buckets.
-- [ ] Validate the saved config with `shareLinkBodySchema.shape.config` when reading it, and return 404 for a malformed one. Default a missing period to `24h`.
-- [ ] Validate `startDate` and `endDate` as ISO datetimes on creation.
-- [ ] Remove `compare` and `insights` from `sharedStatsHandlers`. Both read the period before the chosen one.
-- [ ] In `SharedDashboardPage.tsx`, stop reading `searchParams`, drop the compare query, and show the shared period in the header.
-- [ ] Stop appending config to share URLs in `ShareButton.tsx` and `ShareLinksDialog.tsx`, and share one URL helper between them.
-- [ ] Tell the owner in `ShareButton.tsx` that viewers see only this period and these filters.
+- [x] Build shared stats params only from the saved `config`. Keep `tz` from the query, since it only shifts chart buckets.
+- [x] Validate the saved config with `shareLinkBodySchema.shape.config` when reading it, and return 404 for a malformed one. Default a missing period to `24h`.
+- [x] Validate `startDate` and `endDate` as ISO datetimes on creation.
+- [x] Remove `compare` and `insights` from `sharedStatsHandlers`. Both read the period before the chosen one.
+- [x] Serve shared `engagement` without the new and returning visitor counts, which also read the previous period.
+- [x] In `SharedDashboardPage.tsx`, stop reading `searchParams`, drop the compare query, and show the shared period in the header.
+- [x] Stop appending config to share URLs in `ShareButton.tsx` and `ShareLinksDialog.tsx`, and share one URL helper between them.
+- [x] Tell the owner in `ShareButton.tsx` that viewers see only this period and these filters.
 
 **Done when:** A new `src/routes/share-links.test.ts` shows that overriding query params leaves the queried date range unchanged and that `compare` returns 400.
+
+**Local verification:** Both typechecks and the dashboard build passed, along with 119 API tests and 48 dashboard tests. Dashboard lint reported three existing warnings. In a browser against disposable Postgres, a 7d Chrome link opened with `?period=90d&browser=Firefox` still showed only the 7d Chrome views. All 18 shared stats requests returned 200, and `compare` and `insights` returned 400. No database migration is required. Deploy the dashboard before the API, because the old dashboard still requests `compare`.
 
 ### L06. CSV formula injection
 

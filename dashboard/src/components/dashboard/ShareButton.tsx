@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { API_URL } from "@/lib/api";
+import { SEGMENT_KEYS } from "@/lib/dashboard-params";
+import { formatSharePeriod, getShareUrl } from "@/lib/share-links";
 import {
   Dialog,
   DialogContent,
@@ -61,21 +63,12 @@ export function ShareButton({
     },
   });
 
-  const getShareUrl = (token: string) => {
-    const base = window.location.origin;
-    const params = new URLSearchParams();
-    const config = createdLink?.config;
-    if (config?.period) params.set("period", config.period);
-    if (config?.startDate) params.set("startDate", config.startDate);
-    if (config?.endDate) params.set("endDate", config.endDate);
-    if (config?.segments) {
-      for (const [k, v] of Object.entries(config.segments)) {
-        if (v) params.set(k, v);
-      }
-    }
-    const qs = params.toString();
-    return `${base}/shared/${token}${qs ? `?${qs}` : ""}`;
-  };
+  const segments: Record<string, string> = {};
+  for (const key of SEGMENT_KEYS) {
+    const val = searchParams.get(key);
+    if (val) segments[key] = val;
+  }
+  const filters = Object.entries(segments).map(([key, val]) => `${key}: ${val}`);
 
   const handleCopy = async () => {
     if (!createdLink) return;
@@ -88,12 +81,7 @@ export function ShareButton({
     const config: ShareLinkConfig = {};
     config.period = period;
 
-    const segments: Record<string, string> = {};
-    for (const key of ["browser", "os", "country", "language", "device"]) {
-      const val = searchParams.get(key);
-      if (val) segments[key] = val;
-    }
-    if (Object.keys(segments).length > 0) config.segments = segments;
+    if (filters.length > 0) config.segments = segments;
 
     createMutation.mutate({
       tenantId,
@@ -181,6 +169,12 @@ export function ShareButton({
                 ))}
               </div>
             </div>
+            <p className="text-sm text-muted-foreground break-words text-pretty">
+              Viewers see only this period ({formatSharePeriod({ period }).toLowerCase()})
+              {filters.length > 0
+                ? ` and these filters (${filters.join(", ")}).`
+                : ", with no filters."}
+            </p>
             <DialogFooter>
               <Button
                 onClick={handleCreate}
