@@ -2,6 +2,7 @@ import { FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import { prisma } from "../lib/prisma";
 import { authHook } from "../hooks/auth";
+import { toCsvCell } from "../lib/csv";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 
@@ -349,19 +350,11 @@ export async function statsRoutes(app: FastifyInstance) {
           "outboundUrl",
           "goalName",
           "createdAt",
-        ];
+        ] as const;
         const csvRows = [headers.join(",")];
 
         for (const e of events) {
-          const row = headers.map((h) => {
-            const val = (e as any)[h];
-            if (val === null || val === undefined) return "";
-            // ISO 8601 so spreadsheets parse it as a date and it sorts as text.
-            const str = val instanceof Date ? val.toISOString() : String(val);
-            return str.includes(",") || str.includes('"') || str.includes("\n")
-              ? `"${str.replace(/"/g, '""')}"`
-              : str;
-          });
+          const row = headers.map((h) => toCsvCell(e[h]));
           csvRows.push(row.join(","));
         }
 

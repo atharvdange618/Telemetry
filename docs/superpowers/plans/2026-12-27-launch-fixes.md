@@ -30,7 +30,7 @@
 | [x] | L03 | CSRF protection | Security | 30 min |
 | [x] | L04 | Request limits and input caps | Security | 45 min |
 | [x] | L05 | Share link scope | Security | 30 min |
-| [ ] | L06 | CSV formula injection | Security | 15 min |
+| [x] | L06 | CSV formula injection | Security | 15 min |
 | [ ] | L07 | Orphaned share links | Security | 20 min |
 | [ ] | L08 | Database role | Security | 30 min |
 | [ ] | L09 | Security headers | Security | 45 min |
@@ -190,11 +190,13 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Steps**
 
-- [ ] Move CSV cell escaping into `src/lib/csv.ts`.
-- [ ] Prefix string values that start with `=`, `+`, `-`, `@`, tab, or carriage return with a single quote. Leave numbers alone.
-- [ ] Quote values containing carriage returns.
+- [x] Move CSV cell escaping into `src/lib/csv.ts`.
+- [x] Prefix string values that start with `=`, `+`, `-`, `@`, tab, or carriage return with a single quote. Leave numbers alone.
+- [x] Quote values containing carriage returns.
 
 **Done when:** `src/lib/csv.test.ts` covers each prefix, negative numbers, commas, quotes, and newlines.
+
+**Local verification:** The API typecheck and all 138 API tests passed, including a route test that the CSV export escapes a formula. Only the API changed, and no database migration is required. In the Docker stack, Export CSV in the dashboard returned a formula value with the leading quote and quoted cells with commas and carriage returns.
 
 ### L07. Orphaned share links
 

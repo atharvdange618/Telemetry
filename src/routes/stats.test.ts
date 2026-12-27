@@ -12,7 +12,7 @@ vi.mock("../lib/prisma", () => ({
 
 const TENANT = "csitea0000000000000000001";
 
-describe("/api/stats/cohorts", () => {
+describe("stats and export routes", () => {
   let app: FastifyInstance;
   let cookie: string;
 
@@ -59,5 +59,22 @@ describe("/api/stats/cohorts", () => {
     expect(row.cohort).toBe("2026-W36");
     expect(row.totalVisitors).toBe(2);
     expect(row.week0).toBe(1);
+  });
+
+  it("escapes formulas in the CSV export", async () => {
+    vi.mocked(prisma.event.findMany).mockReset().mockResolvedValue([
+      { id: "e1", type: "pageview", path: "=1+1", visitorId: "v1", createdAt: new Date("2026-12-20T12:00:00Z") },
+    ] as never);
+
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/export/events?tenantId=${TENANT}&format=csv`,
+      headers: { cookie },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const row = res.body.split("\n")[1].split(",");
+    expect(row[2]).toBe("'=1+1");
+    expect(row[row.length - 1]).toBe("2026-12-20T12:00:00.000Z");
   });
 });
