@@ -36,7 +36,7 @@
   ],
   "rewrites": [
     {
-      "source": "/backend/:path(me|logout|login/github(?:/callback)?|api/(?:tenants|stats|share-links|shared|export)(?:/.*)?)",
+      "source": "/backend/:path(me|logout|login/github(?:/callback)?|api/client-errors|api/(?:tenants|stats|share-links|shared|export)(?:/.*)?)",
       "destination": "https://usetelemetry.hogyoku.cloud/:path"
     },
     {

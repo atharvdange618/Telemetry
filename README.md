@@ -54,6 +54,7 @@ Use **Refresh tracking status** on the Sites page after installing a snippet. A 
 
 - Probe `GET /health` for process liveness and `GET /ready` to check Postgres connectivity.
 - When ingestion alerts are enabled, monitor `GET /health/ingestion-alerts` independently. It returns `503` until a check succeeds and when the last success is at least two hours old. A check only succeeds once it has queried Postgres and delivered any required alert.
+- When `ALERT_WEBHOOK_URL` is set, 5xx API responses and dashboard errors are posted to it, at most once per route every 15 minutes. Alerts carry the route template and error name, plus the error code for the API or script locations for the dashboard.
 - Server logs are JSON. Group tracking requests by `outcome` to distinguish bot filtering, bad keys, disallowed origins, and ingestion failures. Request logs use route templates and omit query strings, headers, bodies, and IP addresses. Configure any reverse proxy or log collector that records requests to omit those fields too.
 
 ### Location & Device Analytics

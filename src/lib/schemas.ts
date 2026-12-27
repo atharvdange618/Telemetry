@@ -179,3 +179,27 @@ export const shareLinkBodySchema = z.object({
 export const shareLinkParamsSchema = z.object({
   id: z.string().cuid(),
 });
+
+// Keep in sync with ROUTE_TEMPLATES in dashboard/src/lib/report-error.ts.
+export const clientErrorRoutes = [
+  "/",
+  "/shared/:token",
+  "/dashboard",
+  "/dashboard/:siteId",
+  "/dashboard/:siteId/overview",
+  "/dashboard/:siteId/content",
+  "/dashboard/:siteId/sources",
+  "/dashboard/:siteId/audience",
+  "/dashboard/:siteId/conversions",
+  "/dashboard/:siteId/performance",
+  "/dashboard/:siteId/*",
+  "/sites",
+  "/settings",
+  "/*",
+] as const;
+
+export const clientErrorSchema = z.strictObject({
+  name: z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/),
+  route: z.enum(clientErrorRoutes),
+  frames: z.array(z.string().regex(/^\/assets\/[A-Za-z0-9_-]{1,100}\.js:\d{1,8}:\d{1,8}$/)).max(10),
+});

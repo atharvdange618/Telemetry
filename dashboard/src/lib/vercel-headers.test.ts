@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../../vercel.json";
+import viteConfig from "../../vite.config";
 
 const headersFor = (source: string): Record<string, string> =>
   Object.fromEntries(
@@ -35,6 +36,18 @@ describe("Vercel headers", () => {
     const sources = config.headers.map((rule) => rule.source);
     expect(sources.indexOf("/shared/:path*")).toBeGreaterThan(sources.indexOf("/(.*)"));
     expect(headersFor("/shared/:path*")).toEqual({ "Referrer-Policy": "no-referrer" });
+  });
+
+  it("proxies client error reports to the API", () => {
+    const source = config.rewrites[0].source;
+    const pattern = new RegExp(`^/backend/(?:${source.slice("/backend/:path(".length, -1)})$`);
+    expect(pattern.test("/backend/api/client-errors")).toBe(true);
+    expect(pattern.test("/backend/api/client-errors/extra")).toBe(false);
+    expect(pattern.test("/backend/api/track")).toBe(false);
+
+    const local = new RegExp(Object.keys(viteConfig.server?.proxy ?? {})[0]);
+    expect(local.test("/backend/api/client-errors")).toBe(true);
+    expect(local.test("/backend/api/client-errors/extra")).toBe(false);
   });
 
   it("caches built assets and never serves the app in their place", () => {

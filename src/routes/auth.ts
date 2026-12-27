@@ -3,6 +3,7 @@ import fastifyOAuth2, { OAuth2Namespace } from "@fastify/oauth2";
 import { githubEmailSchema, githubUserSchema } from "../lib/schemas";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
+import { logRequestError } from "../lib/error-alert";
 import { generateApiKey } from "./tenants";
 import { rejectForeignMutation } from "../hooks/auth";
 
@@ -172,7 +173,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       return { user };
     } catch (error) {
-      request.log.error({ err: error }, "Error fetching user");
+      logRequestError(request, error, "Error fetching user");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });

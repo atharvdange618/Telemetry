@@ -23,7 +23,7 @@ export default defineConfig({
   server: {
     proxy: {
       // Match the dashboard routes in vercel.json. Ingestion goes directly to the API.
-      "^/backend/(?:me|logout|login/github(?:/callback)?|api/(?:tenants|stats|share-links|shared|export)(?:/[^?]*)?)(?:\\?|$)": {
+      "^/backend/(?:me|logout|login/github(?:/callback)?|api/client-errors|api/(?:tenants|stats|share-links|shared|export)(?:/[^?]*)?)(?:\\?|$)": {
         target: process.env.API_PROXY_TARGET ?? "http://127.0.0.1:3000",
         changeOrigin: true,
         rewrite: (url) => url.slice("/backend".length),

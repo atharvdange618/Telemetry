@@ -2,6 +2,7 @@ import { FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import { authHook } from "../hooks/auth";
 import { prisma } from "../lib/prisma";
+import { logRequestError } from "../lib/error-alert";
 import { tenantBodySchema, tenantParamsSchema } from "../lib/schemas";
 import { randomBytes } from "crypto";
 import { Prisma, type Tenant } from "../../generated/prisma";
@@ -42,7 +43,7 @@ export async function tenantRoutes(app: FastifyInstance) {
 
       return { tenants };
     } catch (error) {
-      request.log.error({ err: error }, "Failed to fetch tenants");
+      logRequestError(request, error, "Failed to fetch tenants");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -76,7 +77,7 @@ export async function tenantRoutes(app: FastifyInstance) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
         return reply.code(409).send({ message: "Another update is in progress. Try again." });
       }
-      request.log.error({ err: error }, "Failed to create tenant");
+      logRequestError(request, error, "Failed to create tenant");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -105,7 +106,7 @@ export async function tenantRoutes(app: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.code(400).send({ message: "Invalid request", errors: error.issues });
       }
-      request.log.error({ err: error }, "Failed to update tenant");
+      logRequestError(request, error, "Failed to update tenant");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -130,7 +131,7 @@ export async function tenantRoutes(app: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.code(400).send({ message: "Invalid request", errors: error.issues });
       }
-      request.log.error({ err: error }, "Failed to delete tenant");
+      logRequestError(request, error, "Failed to delete tenant");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });

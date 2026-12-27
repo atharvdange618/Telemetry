@@ -3,6 +3,7 @@ import { ZodError, type z } from "zod";
 import { randomBytes } from "crypto";
 import { authHook } from "../hooks/auth";
 import { prisma } from "../lib/prisma";
+import { logRequestError } from "../lib/error-alert";
 import {
   isValidTimeZone,
   shareLinkBodySchema,
@@ -108,7 +109,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
           return reply.code(409).send({ message: "Another update is in progress. Try again." });
         }
-        request.log.error({ err: error }, "Failed to create share link");
+        logRequestError(request, error, "Failed to create share link");
         return reply.code(500).send({ message: "Internal server error" });
       }
     });
@@ -136,7 +137,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
 
         return { shareLinks };
       } catch (error) {
-        request.log.error({ err: error }, "Failed to list share links");
+        logRequestError(request, error, "Failed to list share links");
         return reply.code(500).send({ message: "Internal server error" });
       }
     });
@@ -163,7 +164,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
             .code(400)
             .send({ message: "Invalid request params", errors: error.issues });
         }
-        request.log.error({ err: error }, "Failed to delete share link");
+        logRequestError(request, error, "Failed to delete share link");
         return reply.code(500).send({ message: "Internal server error" });
       }
     });
@@ -197,7 +198,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
         createdAt: shareLink.createdAt,
       };
     } catch (error) {
-      request.log.error({ err: error }, "Failed to fetch share link");
+      logRequestError(request, error, "Failed to fetch share link");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -255,7 +256,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
       });
       return data;
     } catch (error) {
-      request.log.error({ err: error }, "Failed to fetch shared stats");
+      logRequestError(request, error, "Failed to fetch shared stats");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });

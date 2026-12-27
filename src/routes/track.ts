@@ -1,5 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { prisma } from "../lib/prisma";
+import { logRequestError } from "../lib/error-alert";
 import { createEventSchema, CreateEventInput } from "../lib/schemas";
 import { createHash, timingSafeEqual } from "crypto";
 import { getRotatingSalt } from "../lib/visitor-salt";
@@ -214,7 +215,7 @@ export async function trackRoutes(app: FastifyInstance) {
         return reply.code(201).send({ message: "Event Received" });
       } catch (error) {
         reply.trackOutcome = "ingestion_failed";
-        request.log.error({ err: error }, "Failed to process event");
+        logRequestError(request, error, "Failed to process event");
         return reply.code(500).send({ message: "Internal server error" });
       }
     }

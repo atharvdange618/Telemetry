@@ -34,7 +34,7 @@
 | [x] | L07 | Orphaned share links | Security | 20 min |
 | [x] | L08 | Database role | Security | 30 min |
 | [x] | L09 | Security headers | Security | 45 min |
-| [ ] | L10 | Error monitoring | Reliability | 60 min |
+| [x] | L10 | Error monitoring | Reliability | 60 min |
 | [ ] | L11 | Custom 404 and error page | Reliability | 30 min |
 | [ ] | L12 | Forms | Product | 45 min |
 | [ ] | L13 | Destructive actions | Product | 20 min |
@@ -266,13 +266,17 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Steps**
 
-- [ ] Keep the error name and the stack's file and line frames in `src/lib/logging.ts`, while still dropping the message.
-- [ ] Add `src/lib/error-alert.ts` that posts 5xx errors to the webhook with route, error name, and code. Send at most one alert per route every 15 minutes, and never include request data.
-- [ ] Add `POST /api/client-errors`, limited to the dashboard origin, rate limited per IP, with a 4 KB body cap and a Zod schema for error name, route template, and stack frames.
-- [ ] Add `dashboard/src/lib/report-error.ts` and call it from the route error page, `window.onerror`, and `unhandledrejection`. Send route templates such as `/shared/:token`, never the real path or query.
-- [ ] Report only in production builds.
+- [x] Keep the error name and the stack's file and line frames in `src/lib/logging.ts`, while still dropping the message. Log uncaught 5xx errors, which Fastify skipped because request logging is off.
+- [x] Add `src/lib/error-alert.ts` that posts 5xx errors to the webhook with route, error name, and code. Send at most one alert per route every 15 minutes, and never include request data. Handled 500s go through `logRequestError` so the alert keeps their name and code.
+- [x] Add `POST /api/client-errors`, limited to the dashboard origin, rate limited to 10 per minute per IP, with a 4 KB body cap and a Zod schema for error name, route template, and stack frames. Allow it through both `/backend` proxies.
+- [x] Add `dashboard/src/lib/report-error.ts` and call it from `RouterProvider`'s `onError`, the window `error` event, and `unhandledrejection`. Send route templates such as `/shared/:token`, never the real path or query.
+- [x] Report only in production builds.
+
+**Note:** Route errors are reported from `RouterProvider` in `App.tsx`, so they are captured before L11 and keep working once L11 adds `RouteErrorPage`. New dashboard routes need entries in `ROUTE_TEMPLATES` in `report-error.ts` and `clientErrorRoutes` in `src/lib/schemas.ts`. Tests fail when either list drifts.
 
 **Done when:** Tests cover throttling, the payload schema, and that no share token or query string is sent. A forced error in a staging or local run with a test webhook arrives in Discord.
+
+**Local verification:** Both builds and typechecks passed, along with 182 API tests and 80 dashboard tests. Dashboard lint reported three existing warnings. The production dashboard build, served with the enforced CSP, reported a route render crash, an uncaught window error, and an unhandled rejection from `/shared/<token>?period=...` as `/shared/:token` with only `/assets` frames. The API returned 204 and posted one alert for that route to a local receiver in Discord's webhook format. Stopping a disposable Postgres produced one `/api/shared/:token` alert with `PrismaClientKnownRequestError` and `P1017`, and the log kept the stack frames without the message. The Docker Vite proxy forwarded `/backend/api/client-errors`. No database migration or new env var is required. Deploy the API before the dashboard.
 
 ### L11. Custom 404 and error page
 
@@ -281,7 +285,7 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 **Steps**
 
 - [ ] Create `dashboard/src/pages/NotFoundPage.tsx` with the site's styling, a link home, and `noindex`.
-- [ ] Create `dashboard/src/pages/RouteErrorPage.tsx` and set it as the root `errorElement` in `routes.tsx`.
+- [ ] Create `dashboard/src/pages/RouteErrorPage.tsx` and set it as the root `errorElement` in `routes.tsx`. `reportRouteError` on `RouterProvider` already reports these errors, so the page only renders.
 - [ ] Replace the catch-all rewrite in `dashboard/vercel.json` with rewrites for the known routes only, and emit a `404.html` from the build so unknown paths return a real 404 status.
 - [ ] Give `ProtectedRoute.tsx` a styled loading state in place of the bare "Loading..." text.
 

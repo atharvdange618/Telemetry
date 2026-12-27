@@ -1,6 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import { prisma } from "../lib/prisma";
+import { logRequestError } from "../lib/error-alert";
 import { authHook } from "../hooks/auth";
 import { toCsvCell } from "../lib/csv";
 import dayjs from "dayjs";
@@ -89,7 +90,7 @@ export async function statsRoutes(app: FastifyInstance) {
             .code(400)
             .send({ message: "Invalid query parameters", errors: error.issues });
         }
-        request.log.error({ err: error }, `Failed to fetch ${label} stats`);
+        logRequestError(request, error, `Failed to fetch ${label} stats`);
         return reply.code(500).send({ message: "Internal server error" });
       }
     });
@@ -203,7 +204,7 @@ export async function statsRoutes(app: FastifyInstance) {
           .code(400)
           .send({ message: "Invalid body", errors: error.issues });
       }
-      request.log.error({ err: error }, "Failed to compute funnel");
+      logRequestError(request, error, "Failed to compute funnel");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -295,7 +296,7 @@ export async function statsRoutes(app: FastifyInstance) {
           .code(400)
           .send({ message: "Invalid query parameters", errors: error.issues });
       }
-      request.log.error({ err: error }, "Failed to fetch cohort stats");
+      logRequestError(request, error, "Failed to fetch cohort stats");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -368,7 +369,7 @@ export async function statsRoutes(app: FastifyInstance) {
           .code(400)
           .send({ message: "Invalid query parameters", errors: error.issues });
       }
-      request.log.error({ err: error }, "Failed to export events");
+      logRequestError(request, error, "Failed to export events");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });

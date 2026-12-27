@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router-dom";
+import { ROUTE_TEMPLATES } from "./lib/report-error";
 import { createQueryClient } from "./lib/query-client";
 import { useAuthStore } from "./lib/state/auth";
 import { routes } from "./routes";
@@ -111,6 +112,18 @@ describe("dashboard redirects", () => {
     tenants = [];
     const router = renderAt("/dashboard");
     await waitFor(() => expect(at(router)).toBe("/sites"));
+  });
+});
+
+describe("error reporting", () => {
+  it("has a route template for every dashboard route", () => {
+    const collect = (list: RouteObject[], parent = ""): string[] =>
+      list.flatMap((route) => {
+        const own = route.path === undefined ? parent
+          : route.path.startsWith("/") ? route.path : `${parent}/${route.path}`;
+        return [...(route.path === undefined ? [] : [own]), ...collect(route.children ?? [], own)];
+      });
+    expect([...ROUTE_TEMPLATES].sort()).toEqual(collect(routes).sort());
   });
 });
 

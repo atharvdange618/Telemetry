@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { createQueryClient } from "./lib/query-client";
+import { reportRouteError } from "./lib/report-error";
 import { routes } from "./routes";
 // Applies the saved theme to <html> as soon as the app loads.
 import "./hooks/useDarkMode";
@@ -17,7 +18,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
-        <RouterProvider router={router} />
+        <RouterProvider router={router} onError={reportRouteError} />
       </TooltipProvider>
     </QueryClientProvider>
   );

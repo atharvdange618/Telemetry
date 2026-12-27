@@ -14,7 +14,9 @@ import { authRoutes } from "./routes/auth";
 import { statsRoutes } from "./routes/stats";
 import { tenantRoutes } from "./routes/tenants";
 import { shareLinksRoutes } from "./routes/share-links";
+import { clientErrorRoutes } from "./routes/client-errors";
 import { prisma } from "./lib/prisma";
+import { logRequestError } from "./lib/error-alert";
 
 // Builds the app without listening, so tests can drive the real plugin and
 // CORS wiring through app.inject().
@@ -52,6 +54,12 @@ export function buildApp(logger: FastifyServerOptions["logger"] = false) {
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
     });
     return payload;
+  });
+
+  // Request logging is off, so Fastify would not log uncaught errors itself.
+  app.addHook("onError", async (request, reply, error) => {
+    const status = reply.statusCode >= 400 ? reply.statusCode : error.statusCode ?? 500;
+    if (status >= 500) logRequestError(request, error, "Unhandled request error");
   });
 
   app.addHook("onResponse", async (request, reply) => {
@@ -96,6 +104,7 @@ export function buildApp(logger: FastifyServerOptions["logger"] = false) {
   app.register(tenantRoutes);
   app.register(statsRoutes);
   app.register(shareLinksRoutes);
+  app.register(clientErrorRoutes);
 
   app.withTypeProvider<ZodTypeProvider>().register(trackRoutes);
 
@@ -103,12 +112,13 @@ export function buildApp(logger: FastifyServerOptions["logger"] = false) {
     return { status: "ok" };
   });
 
-  app.get("/ready", async (_request, reply) => {
+  app.get("/ready", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     try {
       await prisma.$queryRaw`SELECT 1`;
       return { status: "ok" };
-    } catch {
+    } catch (error) {
+      logRequestError(request, error, "Readiness check failed");
       return reply.code(503).send({ status: "unavailable" });
     }
   });
