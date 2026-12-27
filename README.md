@@ -230,6 +230,19 @@ Alternatively, process managers like PM2 can be used:
 pm2 start ecosystem.config.cjs
 ```
 
+#### Deploying updates on a VPS
+
+`scripts/deploy-api.sh` builds each release in its own folder under `/root/telemetry-releases`, points the PM2 app's `dist` symlink at it, and checks the live API. A failed check switches back to the old release. Only the live release and the one before it are kept.
+
+```bash
+# On the server, as the user that runs PM2
+bash /root/telemetry-releases/deploy-api.sh deploy
+bash /root/telemetry-releases/deploy-api.sh rollback
+bash /root/telemetry-releases/deploy-api.sh status
+```
+
+`deploy` uses `main` by default and also accepts a branch name or a full commit SHA. It stops when migrations are pending unless you pass `--migrate`. To deploy commits that are not on GitHub yet, create a bundle locally with `git bundle create release.bundle origin/main..main`, copy it to the server, and run `deploy --bundle release.bundle`. Each successful deploy updates the installed copy of the script.
+
 MaxMind updates GeoLite2 twice a week. On the server, install MaxMind's [geoipupdate](https://github.com/maxmind/geoipupdate), put your account ID and license key in `/etc/GeoIP.conf`, and run it from cron:
 
 ```bash
