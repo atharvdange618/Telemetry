@@ -23,7 +23,7 @@ export function AccountMenu() {
 
   const handleLogout = async () => {
     try {
-      const response = await fetch(`${API_URL}/logout`, { credentials: "include" });
+      const response = await fetch(`${API_URL}/logout`, { method: "POST", credentials: "include" });
       if (!response.ok) {
         toast.error("Couldn't log out. Try again.");
         return;

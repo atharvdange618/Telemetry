@@ -306,7 +306,7 @@ Content-Type: application/json
 }
 ```
 
-**Body (goal):** `goalName` required. `properties` must be an object.
+**Body (goal):** `goalName` required. `properties` accepts a flat object of strings, numbers, booleans, and nulls.
 
 ```json
 {
@@ -319,7 +319,7 @@ Content-Type: application/json
 }
 ```
 
-**Body (outbound):** `url` (a full URL) and `domain` required.
+**Body (outbound):** `url` (a full HTTP or HTTPS URL) and `domain` required.
 
 ```json
 {
@@ -363,13 +363,32 @@ Content-Type: application/json
 }
 ```
 
-**Responses:**
+**Limits**
+
+The tracking endpoint accepts bodies up to 16 KiB. Other API routes accept bodies up to 64 KiB.
+
+| Fields | Limit |
+| --- | --- |
+| `path`, `referrer`, outbound `url` | Truncated to 2,048 UTF-8 bytes without splitting a character |
+| UTM fields | Truncated to 256 characters |
+| `hostname`, `domain` | 253 characters |
+| Browser and OS fields, `sessionId` | 64 characters |
+| `language` | 35 characters |
+| `apiKey`, `goalName` | 128 and 200 characters, respectively |
+| Goal `properties` | 20 keys and 2 KiB serialized as UTF-8 JSON |
+| `screenWidth`, `screenHeight` | Integers from 1 to 32,768 |
+| Performance metrics | Up to 3,600,000 ms for timings and 100 for CLS. Negative values are rejected. |
+
+Each account can manage up to 25 sites as an administrator and create up to 100 share links. A site name can have up to 100 characters and a site can have up to 20 allowed domains. Shared-view routes allow 300 requests per minute per client IP as seen by the API.
+
+**Responses**
 
 - `201`: event recorded
 - `400`: body failed validation
 - `403`: bot User-Agent, wrong API key, or an `Origin` not in your allowed domains. The body's `message` says which.
 - `404`: tenant not found
-- `429`: rate limit exceeded (30 requests per minute per IP)
+- `413`: request body exceeds 16 KiB
+- `429`: rate limit exceeded (30 requests per minute per IP, including invalid requests)
 - `500`: server error
 
 ## Privacy

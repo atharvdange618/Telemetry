@@ -1,4 +1,4 @@
-import Fastify, { FastifyServerOptions } from "fastify";
+import Fastify, { FastifyServerOptions, LogController } from "fastify";
 import {
   serializerCompiler,
   validatorCompiler,
@@ -27,13 +27,13 @@ export function buildApp(logger: FastifyServerOptions["logger"] = false) {
   }
 
   const app = Fastify({
-    // Exactly one reverse proxy (nginx) sits in front of this process on the
-    // same host. trustProxy: true would trust the entire client-supplied
-    // X-Forwarded-For chain, letting a client spoof request.ip and bypass the
-    // /api/track rate limiter. 1 hop trusts only what nginx itself appended.
-    trustProxy: 1,
+    bodyLimit: 64 * 1024,
+    // nginx connects over loopback. Trust only that immediate peer so the
+    // tracking rate limiter and location lookup use the correct client IP.
+    trustProxy: (address, hop) =>
+      hop === 0 && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(address),
     logger,
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
   });
 
   app.setNotFoundHandler((request, reply) => {

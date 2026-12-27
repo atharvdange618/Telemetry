@@ -1,4 +1,4 @@
-import { FastifyInstance } from "fastify";
+import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 import { randomBytes } from "crypto";
 import { authHook } from "../hooks/auth";
@@ -10,6 +10,17 @@ import {
 } from "../lib/schemas";
 import * as metrics from "../lib/metrics";
 import { MetricsParams } from "../lib/metrics";
+import { createRateLimiter } from "../lib/rate-limit";
+import { Prisma } from "../../generated/prisma";
+
+const MAX_SHARE_LINKS_PER_USER = 100;
+const isSharedViewRateLimited = createRateLimiter(300, 60_000);
+
+async function limitSharedViews(request: FastifyRequest, reply: FastifyReply) {
+  if (isSharedViewRateLimited(request.ip)) {
+    return reply.header("Retry-After", "60").code(429).send({ message: "Rate limit exceeded" });
+  }
+}
 
 function generateToken(): string {
   return randomBytes(32).toString("base64url");
@@ -65,23 +76,33 @@ export async function shareLinksRoutes(app: FastifyInstance) {
           return reply.code(403).send({ message: "Forbidden" });
         }
 
-        const token = generateToken();
-        const shareLink = await prisma.shareLink.create({
-          data: {
-            token,
-            tenantId: body.tenantId,
-            label: body.label || null,
-            config: body.config,
-            createdBy: userId,
-          },
-        });
+        const shareLink = await prisma.$transaction(async (tx) => {
+          const linkCount = await tx.shareLink.count({ where: { createdBy: userId } });
+          if (linkCount >= MAX_SHARE_LINKS_PER_USER) return null;
 
+          return tx.shareLink.create({
+            data: {
+              token: generateToken(),
+              tenantId: body.tenantId,
+              label: body.label || null,
+              config: body.config,
+              createdBy: userId,
+            },
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+        if (!shareLink) {
+          return reply.code(409).send({ message: `You can create up to ${MAX_SHARE_LINKS_PER_USER} share links.` });
+        }
         return reply.code(201).send({ shareLink });
       } catch (error) {
         if (error instanceof ZodError) {
           return reply
             .code(400)
             .send({ message: "Invalid request body", errors: error.issues });
+        }
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+          return reply.code(409).send({ message: "Another update is in progress. Try again." });
         }
         request.log.error({ err: error }, "Failed to create share link");
         return reply.code(500).send({ message: "Internal server error" });
@@ -144,7 +165,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
     });
   });
 
-  app.get("/api/shared/:token", async (request, reply) => {
+  app.get("/api/shared/:token", { onRequest: limitSharedViews }, async (request, reply) => {
     try {
       const { token } = request.params as { token: string };
       const shareLink = await prisma.shareLink.findUnique({
@@ -199,7 +220,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
     ["insights", metrics.getInsights],
   ]);
 
-  app.get("/api/shared/:token/stats/:type", async (request, reply) => {
+  app.get("/api/shared/:token/stats/:type", { onRequest: limitSharedViews }, async (request, reply) => {
     try {
       const { token, type } = request.params as { token: string; type: string };
       const shareLink = await prisma.shareLink.findUnique({ where: { token } });

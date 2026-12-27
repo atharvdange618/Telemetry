@@ -4,7 +4,7 @@ import { createEventSchema, CreateEventInput } from "../lib/schemas";
 import { createHash, timingSafeEqual } from "crypto";
 import { getRotatingSalt } from "../lib/visitor-salt";
 import { getGeoLocation } from "../lib/geo";
-import type { Prisma } from "../../generated/prisma";
+import { createRateLimiter } from "../lib/rate-limit";
 
 declare module "fastify" {
   interface FastifyReply {
@@ -29,28 +29,7 @@ function isBot(ua: string): boolean {
   return BOT_PATTERN.test(ua);
 }
 
-const TRACK_RATE_LIMIT = 30;
-const TRACK_RATE_WINDOW = 60_000;
-const trackHits = new Map<string, number[]>();
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, timestamps] of trackHits) {
-    const fresh = timestamps.filter((t) => now - t < TRACK_RATE_WINDOW);
-    if (fresh.length === 0) trackHits.delete(ip);
-    else trackHits.set(ip, fresh);
-  }
-}, TRACK_RATE_WINDOW);
-
-function isTrackRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const timestamps = trackHits.get(ip) || [];
-  const fresh = timestamps.filter((t) => now - t < TRACK_RATE_WINDOW);
-  if (fresh.length >= TRACK_RATE_LIMIT) return true;
-  fresh.push(now);
-  trackHits.set(ip, fresh);
-  return false;
-}
+const isTrackRateLimited = createRateLimiter(30, 60_000);
 
 // Domains are stored as the user entered them, so compare origins: a stored
 // "https://site.com/" or full page URL still matches the browser's Origin.
@@ -100,15 +79,18 @@ export async function trackRoutes(app: FastifyInstance) {
   app.post<{ Body: CreateEventInput }>(
     "/api/track",
     {
+      bodyLimit: 16 * 1024,
       schema: {
         body: createEventSchema,
       },
       config: trackCorsConfig,
-      async preHandler(request, reply) {
+      async onRequest(request, reply) {
         if (isTrackRateLimited(request.ip)) {
           reply.trackOutcome = "rate_limited";
           return reply.code(429).send({ message: "Rate limit exceeded" });
         }
+      },
+      async preHandler(request, reply) {
         if (isBot(request.headers["user-agent"] || "")) {
           reply.trackOutcome = "bot_filtered";
           return reply.code(403).send({ message: "Forbidden" });
@@ -116,7 +98,7 @@ export async function trackRoutes(app: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const { tenantId, apiKey: providedApiKey, ...eventData } = request.body as CreateEventInput & { apiKey?: string };
+      const { tenantId, apiKey: providedApiKey, ...eventData } = request.body;
 
       try {
         const tenant = await prisma.tenant.findUnique({
@@ -190,7 +172,7 @@ export async function trackRoutes(app: FastifyInstance) {
               ...shared,
               type: "goal",
               goalName: eventData.goalName,
-              properties: eventData.properties as Prisma.InputJsonObject | undefined,
+              properties: eventData.properties,
             },
           });
         } else if (type === "outbound") {

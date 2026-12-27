@@ -8,12 +8,14 @@ import { runInNewContext } from "node:vm";
 const source = readFileSync(join(__dirname, "../public/analytics.js"), "utf8");
 
 type Listener = () => void;
+type ClickListener = (event: { target: { closest: () => { href: string } } }) => void;
 type SentEvent = Record<string, unknown>;
 
 function loadTracker() {
   const sent: SentEvent[] = [];
   const listeners: Record<string, Listener[]> = {};
   const scripts: { onload?: Listener }[] = [];
+  let outboundClick: ClickListener | undefined;
 
   const ctx: Record<string, unknown> = {
     URL,
@@ -45,7 +47,9 @@ function loadTracker() {
       referrer: "",
       visibilityState: "visible",
       documentElement: { scrollHeight: 2000, clientHeight: 1000, scrollTop: 0 },
-      addEventListener: () => {},
+      addEventListener: (type: string, listener: ClickListener) => {
+        if (type === "click") outboundClick = listener;
+      },
       createElement: () => {
         const script: { onload?: Listener } = {};
         scripts.push(script);
@@ -60,8 +64,20 @@ function loadTracker() {
 
   const fire = (type: string) => listeners[type]?.forEach((fn) => fn());
   const ofType = (type: string) => sent.filter((e) => e.type === type);
-  return { ctx, fire, ofType, scripts };
+  const clickLink = (href: string) => outboundClick?.({ target: { closest: () => ({ href }) } });
+  return { ctx, fire, ofType, scripts, clickLink };
 }
+
+it("sends outbound events only for external HTTP or HTTPS links", () => {
+  const { ofType, clickLink } = loadTracker();
+  clickLink("mailto:hello@example.test");
+  clickLink("tel:1234");
+  clickLink("https://site.test/internal");
+  clickLink("https://other.test/news");
+  expect(ofType("outbound")).toEqual([
+    expect.objectContaining({ url: "https://other.test/news", domain: "other.test" }),
+  ]);
+});
 
 describe("tracker scroll depth", () => {
   it("sends the max depth once on pagehide", () => {

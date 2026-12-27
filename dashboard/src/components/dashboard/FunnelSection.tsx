@@ -8,8 +8,8 @@ import type { DateRange, FunnelResponse } from "@/lib/types/dashboard.types";
 import { InfoTooltip } from "./InfoTooltip";
 import { FunnelChart, type FunnelStage } from "@/components/charts/funnel-chart";
 import { normalizePath } from "@/lib/utils";
+import { API_URL } from "@/lib/api";
 
-const API_URL = import.meta.env.VITE_API_URL;
 
 const fetchAPI = async <T,>(url: string, options?: RequestInit): Promise<T> => {
   const headers: Record<string, string> = {

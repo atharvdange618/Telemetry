@@ -1,6 +1,7 @@
 import { Github, ArrowRight, Code } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useMe } from "@/hooks/useMe";
+import { API_URL } from "@/lib/api";
 import { Button } from "./ui/button";
 
 export const AccentText = ({
@@ -14,7 +15,6 @@ export const AccentText = ({
 );
 
 export function HeroSection() {
-  const API_URL = import.meta.env.VITE_API_URL;
   const signedIn = Boolean(useMe().data?.user);
 
   return (

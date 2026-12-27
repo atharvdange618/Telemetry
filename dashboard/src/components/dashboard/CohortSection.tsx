@@ -11,8 +11,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import type { CohortsResponse, CohortData } from "@/lib/types/dashboard.types";
 import { InfoTooltip } from "./InfoTooltip";
+import { API_URL } from "@/lib/api";
 
-const API_URL = import.meta.env.VITE_API_URL;
 
 const fetchAPI = async <T,>(url: string): Promise<T> => {
   const res = await fetch(url, { credentials: "include" });

@@ -3,8 +3,10 @@ import { buildApp } from "./app";
 import { registerIngestionAlerts } from "./lib/ingestion-alert";
 import { loadGeoDatabase } from "./lib/geo";
 import { serverLogger } from "./lib/logging";
+import { validateEnv } from "./lib/env";
 
 dotenv.config();
+validateEnv(process.env);
 
 const app = buildApp(serverLogger);
 registerIngestionAlerts(app);

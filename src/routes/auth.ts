@@ -4,6 +4,7 @@ import { githubEmailSchema, githubUserSchema } from "../lib/schemas";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { generateApiKey } from "./tenants";
+import { rejectForeignMutation } from "../hooks/auth";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -11,16 +12,14 @@ declare module "fastify" {
   }
 }
 
-// Shared by login and logout: a browser only replaces a cookie whose
-// attributes match, so clearing with different ones can leave it in place.
-const SESSION_COOKIE = {
-  path: "/",
-  httpOnly: true,
-  sameSite: "none",
-  secure: true,
-} as const;
-
 export async function authRoutes(app: FastifyInstance) {
+  const cookie = {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.FRONTEND_URL?.startsWith("https:") ?? false,
+  } as const;
+
   app.register(fastifyOAuth2, {
     name: "githubOAuth",
     scope: ["read:user", "user:email"],
@@ -33,6 +32,7 @@ export async function authRoutes(app: FastifyInstance) {
     },
     startRedirectPath: "/login/github",
     callbackUri: `${process.env.BASE_URL}/login/github/callback`,
+    cookie,
   });
 
   app.get("/login/github/callback", async (request, reply) => {
@@ -143,7 +143,7 @@ export async function authRoutes(app: FastifyInstance) {
       }
 
       reply.setCookie("userId", user.id, {
-        ...SESSION_COOKIE,
+        ...cookie,
         signed: true,
         maxAge: 60 * 60 * 24 * 7, // 7 days
       });
@@ -177,8 +177,11 @@ export async function authRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get("/logout", async (_request, reply) => {
-    reply.clearCookie("userId", SESSION_COOKIE);
+  app.post("/logout", async (request, reply) => {
+    const rejected = rejectForeignMutation(request, reply);
+    if (rejected) return rejected;
+
+    reply.clearCookie("userId", cookie);
     return reply.send({ message: "Logged out" });
   });
 }

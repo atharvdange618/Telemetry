@@ -2,9 +2,9 @@ import { Button } from "@/components/ui/button";
 import { Github } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useMe } from "@/hooks/useMe";
+import { API_URL } from "@/lib/api";
 
 export function FinalCtaSection() {
-  const API_URL = import.meta.env.VITE_API_URL;
   const signedIn = Boolean(useMe().data?.user);
 
   return (

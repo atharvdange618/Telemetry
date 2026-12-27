@@ -1,4 +1,5 @@
 import AnalyticsChart from "@/components/AnalyticsChart";
+import { API_URL } from "@/lib/api";
 import { SEO } from "@/components/SEO";
 import type {
   BrowsersResponse,
@@ -46,18 +47,17 @@ const fetchAPI = async <T,>(url: string): Promise<T> => {
 export default function SharedDashboardPage() {
   const { token } = useParams<{ token: string }>();
   const [searchParams] = useSearchParams();
-  const APP_URL = import.meta.env.VITE_API_URL;
 
   const { data: viewData, isLoading: isLoadingView, error: viewError } =
     useQuery<SharedViewResponse>({
       queryKey: ["shared", token],
-      queryFn: () => fetchAPI(`${APP_URL}/api/shared/${token}`),
+      queryFn: () => fetchAPI(`${API_URL}/api/shared/${token}`),
       enabled: !!token,
       // An expired or bad link gets its own error screen.
       meta: { silentError: true },
     });
 
-  const endpoint = `${APP_URL}/api/shared/${token}/stats`;
+  const endpoint = `${API_URL}/api/shared/${token}/stats`;
   const queryParams = useMemo(() => {
     const params = new URLSearchParams({
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,

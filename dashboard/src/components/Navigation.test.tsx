@@ -50,9 +50,11 @@ describe("Navigation sign-in button", () => {
 
   it("shows sign in to a signed-out visitor", async () => {
     renderNav();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/backend/me", expect.anything()),
+    );
     const link = screen.getByRole("link", { name: /sign in/i });
-    expect(link.getAttribute("href")).toMatch(/\/login\/github$/);
+    expect(link.getAttribute("href")).toBe("/backend/login/github");
     expect(screen.queryByRole("link", { name: "Go to dashboard" })).toBeNull();
   });
 });

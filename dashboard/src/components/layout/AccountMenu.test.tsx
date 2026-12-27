@@ -65,6 +65,7 @@ async function logOut() {
 beforeEach(() => {
   signedIn = true;
   logoutOk = true;
+  fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -90,7 +91,7 @@ describe("AccountMenu log out", () => {
     await logOut();
 
     await vi.waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/logout$/), expect.anything()),
+      expect(fetchMock).toHaveBeenCalledWith("/backend/logout", { method: "POST", credentials: "include" }),
     );
     expect(screen.getByRole("button", { name: /ada/i })).toBeTruthy();
     expect(useAuthStore.getState().user).toEqual(USER);

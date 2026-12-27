@@ -113,7 +113,7 @@ For developers looking to host their own Telemetry instance:
 
 ### Prerequisites
 
-- Node.js (v18+)
+- Node.js 24 (matches the Docker setup)
 - PostgreSQL database
 
 ### 1. Clone & Install
@@ -141,8 +141,10 @@ COOKIE_SECRET=your_random_32_char_string
 VISITOR_SALT=another_random_32_char_string
 
 # Application URLs
-BASE_URL=http://localhost:3000
+# The browser reaches OAuth through the dashboard proxy.
+BASE_URL=http://localhost:5173/backend
 FRONTEND_URL=http://localhost:5173
+GITHUB_URL=https://api.github.com
 
 # Optional: where the GeoIP database lives (defaults to ./GeoLite2-City.mmdb)
 GEOIP_DB_PATH=./GeoLite2-City.mmdb
@@ -171,6 +173,8 @@ npm run dev
 
 Visit `http://localhost:5173` to access your self-hosted dashboard.
 
+Set the callback URL on your local GitHub OAuth app to `http://localhost:5173/backend/login/github/callback`. Add `VITE_API_URL=http://localhost:3000` to `dashboard/.env.local` for the tracking snippet. Vite forwards dashboard API requests to the local API on port 3000. Set `API_PROXY_TARGET` in the environment that starts Vite if the backend listens elsewhere.
+
 ### Or: Run Everything with Docker
 
 Skip steps 1 and 4. With the GeoIP database in the repo root (step 3) and a `.env` holding your GitHub OAuth and security secrets (step 2), run:
@@ -179,7 +183,7 @@ Skip steps 1 and 4. With the GeoIP database in the repo root (step 3) and a `.en
 docker compose up
 ```
 
-This starts Postgres, the API on `:3000`, and the dashboard on `:5173`, with migrations applied and hot reload on both. The compose file sets the database and app URLs itself, so `.env` only needs the secrets. Your GitHub OAuth app's callback URL must be `http://localhost:3000/login/github/callback`.
+This starts Postgres, the API on `:3000`, and the dashboard on `:5173`, with migrations applied and hot reload on both. The dashboard proxies API calls to the API service over the Docker network. Your GitHub OAuth app's callback URL must be `http://localhost:5173/backend/login/github/callback`.
 
 Reset the database with `docker compose down -v`.
 
@@ -188,15 +192,20 @@ Reset the database with `docker compose down -v`.
 For production hosting on a VPS or cloud provider, build the production bundle:
 
 ```bash
+# Install the build and migration tools from the lockfile
+npm ci --include=dev
+
 # Compile TypeScript and generate Prisma clients
 npm run build
 
 # Apply database migrations before the new server starts
-npm exec -- prisma migrate deploy
+npm exec --no -- prisma migrate deploy
 
 # Start the Node.js production server
 npm start
 ```
+
+Serve the dashboard over HTTPS and proxy its `/backend` requests to Fastify. Use the routes in `dashboard/vercel.json` and strip the `/backend` prefix upstream. Set `FRONTEND_URL` to the dashboard origin and `BASE_URL` to that origin plus `/backend`. Set the GitHub OAuth callback URL to `BASE_URL` plus `/login/github/callback`. Set `VITE_API_URL` to the public API origin when building the dashboard so the tracking snippet points directly to the API.
 
 Alternatively, process managers like PM2 can be used:
 

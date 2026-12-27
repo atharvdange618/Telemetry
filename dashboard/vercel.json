@@ -1,5 +1,18 @@
 {
+  "headers": [
+    {
+      "source": "/backend/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "x-vercel-enable-rewrite-caching", "value": "0" }
+      ]
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/backend/:path(me|logout|login/github(?:/callback)?|api/(?:tenants|stats|share-links|shared|export)(?:/.*)?)",
+      "destination": "https://usetelemetry.hogyoku.cloud/:path"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"

@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Github, Menu, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useMe } from "@/hooks/useMe";
+import { API_URL } from "@/lib/api";
 import { DarkModeToggle } from "./DarkModeToggle";
 import { Button } from "./ui/button";
 
@@ -79,7 +80,7 @@ export function Navigation() {
                 {signedIn ? (
                   <Link to="/dashboard">Go to dashboard</Link>
                 ) : (
-                  <a href={`${import.meta.env.VITE_API_URL}/login/github`}>
+                  <a href={`${API_URL}/login/github`}>
                     <Github className="h-3.5 w-3.5 mr-1.5" />
                     Sign in
                   </a>
@@ -140,7 +141,7 @@ export function Navigation() {
                   {signedIn ? (
                     <Link to="/dashboard">Go to dashboard</Link>
                   ) : (
-                    <a href={`${import.meta.env.VITE_API_URL}/login/github`}>
+                    <a href={`${API_URL}/login/github`}>
                       <Github className="h-4 w-4 mr-2" />
                       Sign in with GitHub
                     </a>

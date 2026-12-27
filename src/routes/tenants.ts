@@ -4,7 +4,9 @@ import { authHook } from "../hooks/auth";
 import { prisma } from "../lib/prisma";
 import { tenantBodySchema, tenantParamsSchema } from "../lib/schemas";
 import { randomBytes } from "crypto";
-import type { Tenant } from "../../generated/prisma";
+import { Prisma, type Tenant } from "../../generated/prisma";
+
+const MAX_SITES_PER_USER = 25;
 
 export function generateApiKey(): string {
   const prefix = "tlv";
@@ -51,6 +53,9 @@ export async function tenantRoutes(app: FastifyInstance) {
       const { name, domains } = tenantBodySchema.parse(request.body);
 
       const tenant = await prisma.$transaction(async (tx) => {
+        const siteCount = await tx.tenantUser.count({ where: { userId, role: "ADMIN" } });
+        if (siteCount >= MAX_SITES_PER_USER) return null;
+
         const t = await tx.tenant.create({
           data: { name, apiKey: generateApiKey(), domains: domains ?? [] },
         });
@@ -58,12 +63,18 @@ export async function tenantRoutes(app: FastifyInstance) {
           data: { tenantId: t.id, userId, role: "ADMIN" },
         });
         return t;
-      });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
+      if (!tenant) {
+        return reply.code(409).send({ message: `You can manage up to ${MAX_SITES_PER_USER} sites.` });
+      }
       return reply.code(201).send({ tenant });
     } catch (error) {
       if (error instanceof ZodError) {
         return reply.code(400).send({ message: "Invalid request body", errors: error.issues });
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+        return reply.code(409).send({ message: "Another update is in progress. Try again." });
       }
       request.log.error({ err: error }, "Failed to create tenant");
       return reply.code(500).send({ message: "Internal server error" });

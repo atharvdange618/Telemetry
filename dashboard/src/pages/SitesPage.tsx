@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { API_URL } from "@/lib/api";
 import {
   Card,
   CardContent,
@@ -30,7 +31,7 @@ import {
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ShareLinksDialog } from "@/components/dashboard/ShareLinksDialog";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const TRACKER_URL = import.meta.env.VITE_API_URL;
 
 const fetchAPI = async (url: string, options?: RequestInit) => {
   const headers: Record<string, string> = {
@@ -165,7 +166,7 @@ const SitesPage = () => {
 
   const getEmbedScript = (tenant: Tenant) => {
     const apiKeyAttr = tenant.apiKey ? ` data-api-key="${tenant.apiKey}"` : "";
-    return `<script async defer src="${API_URL}/analytics.js" data-tenant-id="${tenant.id}"${apiKeyAttr}></script>`;
+    return `<script async defer src="${TRACKER_URL}/analytics.js" data-tenant-id="${tenant.id}"${apiKeyAttr}></script>`;
   };
 
   const handleCopyScript = async (tenant: Tenant) => {

@@ -82,7 +82,7 @@ describe("/api/track", () => {
     process.env.VISITOR_SALT = "test-visitor-salt";
     process.env.GITHUB_CLIENT_ID = "test-client-id";
     process.env.GITHUB_CLIENT_SECRET = "test-client-secret";
-    process.env.BASE_URL = "http://localhost:3000";
+    process.env.BASE_URL = `${DASHBOARD}/backend`;
     app = buildApp({
       ...serverLogger,
       stream: new Writable({
@@ -92,6 +92,7 @@ describe("/api/track", () => {
         },
       }),
     });
+    app.get("/test-client-ip", (request) => ({ ip: request.ip }));
     await app.ready();
   });
 
@@ -112,6 +113,39 @@ describe("/api/track", () => {
       headers: { "user-agent": CHROME_UA, ...(origin ? { origin } : {}) },
       payload: pageview,
     });
+
+  it.each(["/analytics.js", "/docs.md"])("serves the public file %s", async (url) => {
+    const res = await app.inject({ method: "GET", url });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.length).toBeGreaterThan(0);
+  });
+
+  it("starts OAuth with a secure state cookie and the dashboard callback", async () => {
+    const response = await app.inject("/login/github");
+    expect(response.statusCode).toBe(302);
+    const location = new URL(String(response.headers.location));
+    expect(location.searchParams.get("redirect_uri")).toBe(`${DASHBOARD}/backend/login/github/callback`);
+
+    const cookies = [response.headers["set-cookie"]].flat();
+    const stateCookie = cookies.find((header) => header?.startsWith("oauth2-redirect-state="));
+    expect(stateCookie).toContain("Path=/");
+    expect(stateCookie).toContain("HttpOnly");
+    expect(stateCookie).toContain("Secure");
+    expect(stateCookie).toContain("SameSite=Lax");
+  });
+
+  it.each([
+    ["127.0.0.1", "198.51.100.20"],
+    ["203.0.113.10", "203.0.113.10"],
+  ])("resolves the client IP for peer %s", async (remoteAddress, expectedIp) => {
+    const res = await app.inject({
+      url: "/test-client-ip",
+      remoteAddress,
+      headers: { "x-forwarded-for": "198.51.100.10, 198.51.100.20" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ ip: expectedIp });
+  });
 
   describe("origin check", () => {
     it("stores events sent from one of the tenant's own domains", async () => {
@@ -144,6 +178,61 @@ describe("/api/track", () => {
       });
       expect((await track("https://new.test")).statusCode).toBe(201);
     });
+  });
+
+  it("stores truncated fields and rejects a tracking body over 16 KiB", async () => {
+    const payload = { ...pageview, path: `/${"a".repeat(2200)}`, padding: "" };
+    payload.padding = "a".repeat(16 * 1024 - Buffer.byteLength(JSON.stringify(payload)));
+    const send = () => app.inject({
+      method: "POST",
+      url: "/api/track",
+      headers: { "user-agent": CHROME_UA },
+      payload,
+    });
+
+    expect((await send()).statusCode).toBe(201);
+    expect(prisma.event.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ path: payload.path.slice(0, 2048) }),
+    });
+    payload.padding += "a";
+    expect((await send()).statusCode).toBe(413);
+    expect(prisma.event.create).toHaveBeenCalledOnce();
+  });
+
+  it("rejects bodies over the 64 KiB API limit", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/tenants",
+      payload: { name: "a".repeat(64 * 1024) },
+    });
+    expect(response.statusCode).toBe(413);
+  });
+
+  it("counts invalid JSON toward the tracking limit before parsing", async () => {
+    const send = (payload: string) => app.inject({
+      method: "POST",
+      url: "/api/track",
+      remoteAddress: "192.0.2.10",
+      headers: { "user-agent": CHROME_UA, "content-type": "application/json" },
+      payload,
+    });
+
+    for (let count = 0; count < 30; count++) {
+      expect((await send("{")).statusCode).toBe(400);
+    }
+    expect((await send(JSON.stringify(pageview))).statusCode).toBe(429);
+    expect(prisma.tenant.findUnique).not.toHaveBeenCalled();
+    expect(prisma.event.create).not.toHaveBeenCalled();
+  });
+
+  it("shares the public view budget across metadata and stats for each IP", async () => {
+    const url = "/api/shared/test-token";
+    const remoteAddress = "192.0.2.11";
+    for (let count = 0; count < 300; count++) {
+      expect((await app.inject({ url, remoteAddress })).statusCode).toBe(404);
+    }
+    expect((await app.inject({ url: `${url}/stats/summary`, remoteAddress })).statusCode).toBe(429);
+    expect((await app.inject({ url, remoteAddress: "192.0.2.12" })).statusCode).toBe(404);
   });
 
   describe("CORS", () => {

@@ -1,4 +1,4 @@
-export const API_URL: string = import.meta.env.VITE_API_URL;
+export const API_URL = "/backend";
 
 export async function fetchJSON<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: "include" });

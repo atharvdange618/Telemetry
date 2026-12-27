@@ -163,12 +163,12 @@ const Authentication = () => {
           <div className="border border-border rounded-lg p-4">
             <div className="flex items-center gap-3 mb-2">
               <span className="bg-blue-500/15 text-blue-600 dark:text-blue-400 px-3 py-1 rounded-full text-sm font-medium">
-                GET
+                POST
               </span>
               <code className="text-foreground">/logout</code>
             </div>
             <p className="text-muted-foreground text-sm mb-4">
-              Clears the session cookie and logs the user out.
+              Clears the session cookie. The request must come from the dashboard origin.
             </p>
             <p className="text-xs font-semibold text-muted-foreground mb-2">
               SUCCESS RESPONSE (200 OK)

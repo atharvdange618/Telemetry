@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { API_URL } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,6 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { ShareLink, ShareLinkConfig } from "@/lib/types/dashboard.types";
 
-const API_URL = import.meta.env.VITE_API_URL;
 
 const fetchAPI = async (url: string, options?: RequestInit) => {
   const headers: Record<string, string> = {

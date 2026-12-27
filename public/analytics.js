@@ -179,6 +179,7 @@
     if (!href) return;
     try {
       var url = new URL(href);
+      if (url.protocol !== "http:" && url.protocol !== "https:") return;
       if (url.hostname === window.location.hostname) return;
       sendEvent({
         tenantId: tenantId,

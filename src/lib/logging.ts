@@ -1,6 +1,6 @@
 import type { FastifyServerOptions } from "fastify";
 
-export const serverLogger: FastifyServerOptions["logger"] = {
+export const serverLogger = {
   serializers: {
     req: () => ({}),
     res: () => ({}),
@@ -17,4 +17,4 @@ export const serverLogger: FastifyServerOptions["logger"] = {
       return details;
     },
   },
-};
+} satisfies FastifyServerOptions["logger"];
