@@ -2,10 +2,24 @@ import path from "path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import tailwindcss from "@tailwindcss/vite";
+import { unwrapEval } from "./src/lib/unwrap-eval";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    {
+      name: "unwrap-map-eval",
+      apply: "build",
+      enforce: "pre",
+      transform(code, id) {
+        if (id.endsWith("@react-jvectormap/core/dist/index.js")) {
+          return { code: unwrapEval(code), map: null };
+        }
+      },
+    },
+    react(),
+    tailwindcss(),
+  ],
   server: {
     proxy: {
       // Match the dashboard routes in vercel.json. Ingestion goes directly to the API.

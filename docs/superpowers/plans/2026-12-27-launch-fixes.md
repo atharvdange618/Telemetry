@@ -32,7 +32,7 @@
 | [x] | L05 | Share link scope | Security | 30 min |
 | [x] | L06 | CSV formula injection | Security | 15 min |
 | [x] | L07 | Orphaned share links | Security | 20 min |
-| [ ] | L08 | Database role | Security | 30 min |
+| [x] | L08 | Database role | Security | 30 min |
 | [ ] | L09 | Security headers | Security | 45 min |
 | [ ] | L10 | Error monitoring | Reliability | 60 min |
 | [ ] | L11 | Custom 404 and error page | Reliability | 30 min |
@@ -184,6 +184,8 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Local verification:** Both typechecks and the dashboard build passed, along with 119 API tests and 48 dashboard tests. Dashboard lint reported three existing warnings. In a browser against disposable Postgres, a 7d Chrome link opened with `?period=90d&browser=Firefox` still showed only the 7d Chrome views. All 18 shared stats requests returned 200, and `compare` and `insights` returned 400. No database migration is required. Deploy the dashboard before the API, because the old dashboard still requests `compare`.
 
+**Production rollout:** L05 to L07 went live together at `/root/telemetry-l07.OD9QFh/app/dist`, after Vercel deployed the dashboard. A live share link ignored a wider date range, and `compare` and `insights` returned 400. To roll back, point `dist` at `/root/telemetry-l04.DyqiYz/app/dist` and restart Telemetry in PM2.
+
 ### L06. CSV formula injection
 
 **Problem:** The export in `src/routes/stats.ts` writes event fields as-is, so a value starting with `=` can run as a formula in a spreadsheet.
@@ -212,6 +214,8 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Local verification:** The API typecheck and all 140 API tests passed. On disposable Postgres 17, `20261227190000_cascade_share_link_tenant_delete` removed an orphaned link and kept the valid ones. Deleting a site then removed only that site's links. `prisma migrate diff` found no difference from the schema. Production needs this migration during rollout.
 
+**Production rollout:** The migration applied with no orphaned links to remove. The pre-migration share links are saved in `/root/telemetry-l07.OD9QFh/share-links-backup.json`.
+
 ### L08. Database role
 
 **Problem:** The production database role is unknown. The app should not run as a superuser.
@@ -221,11 +225,13 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 - [x] **Needs Atharv:** On the server, run `SELECT rolname, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user;` as the app user. The `telemetry` role is not a superuser and cannot create databases or roles, but it owns all 7 tables.
 - [x] Add `docs/database-role.sql` that creates a `telemetry_app` role with only `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on the app tables, plus default privileges for future tables.
 - [x] Document running migrations with a separate owner role and the app with `telemetry_app`.
-- [ ] **Needs Atharv:** Apply it in production and switch `DATABASE_URL`.
+- [x] **Needs Atharv:** Apply it in production and switch `DATABASE_URL`.
 
 **Done when:** The production app user has `rolsuper = false` and cannot drop tables, and `/ready` still returns 200.
 
 **Local verification:** On disposable Postgres 17, the API ran as `telemetry_app` through site, tracking, stats, export, and share link routes, including cascade deletes. The role could not drop, truncate, alter, or create tables, and could not read `_prisma_migrations`. A table the owner created later was writable by `telemetry_app`. In a browser against the Docker stack running as `telemetry_app`, creating, tracking, viewing, sharing, exporting, renaming, and deleting a site all worked, and the deleted site's share link was removed.
+
+**Production rollout:** The API now connects as `telemetry_app`. The owner connection for migrations is in `.env.migrate` in the production checkout. `/ready`, the ingestion monitor, and a live share link returned 200. To roll back, restore `/root/telemetry-l08.A8V7cW/.env`, remove `.env.migrate`, and restart Telemetry in PM2.
 
 ### L09. Security headers
 
@@ -235,14 +241,16 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Steps**
 
-- [ ] Add headers in `dashboard/vercel.json`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and a `Permissions-Policy` that disables camera, microphone, and geolocation.
-- [ ] Add a CSP: `default-src 'self'`, `img-src 'self' data: https://avatars.githubusercontent.com`, `style-src 'self' 'unsafe-inline'` for chart and motion styles, `connect-src 'self' https://usetelemetry.hogyoku.cloud`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`. Allow the tracker script and `cdn.jsdelivr.net` only if L29 ships.
-- [ ] Ship the CSP as `Content-Security-Policy-Report-Only` first, check every page for violations, then enforce it.
-- [ ] Set `Referrer-Policy: no-referrer` on `/shared/:path*` so share tokens never leak.
-- [ ] Add an `onSend` hook in `src/app.ts` for HSTS, `nosniff`, `Referrer-Policy`, and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
-- [ ] Cache hashed `/assets/*` files with `public, max-age=31536000, immutable`.
+- [x] Add headers in `dashboard/vercel.json`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and a `Permissions-Policy` that disables camera, microphone, and geolocation.
+- [x] Add a CSP: `default-src 'self'`, `img-src 'self' data: https://avatars.githubusercontent.com`, `style-src 'self' 'unsafe-inline'` for chart and motion styles, `connect-src 'self' https://usetelemetry.hogyoku.cloud`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`. Allow the tracker script and `cdn.jsdelivr.net` only if L29 ships.
+- [ ] Ship the CSP as `Content-Security-Policy-Report-Only` first, check every page for violations, then enforce it. It is in `vercel.json` as report-only; rename it to `Content-Security-Policy` once the deployed site shows no violations.
+- [x] Set `Referrer-Policy: no-referrer` on `/shared/:path*` so share tokens never leak.
+- [x] Add an `onSend` hook in `src/app.ts` for HSTS, `nosniff`, `Referrer-Policy`, and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+- [x] Cache hashed `/assets/*` files with `public, max-age=31536000, immutable`.
 
 **Done when:** `curl -I` on both hosts shows the headers, and the browser console shows no CSP violations across the landing page and every dashboard page.
+
+**Local verification:** The production build, served with the `vercel.json` headers and the CSP enforced, showed no violations on the landing page, every dashboard page, `/sites`, and a shared link. A build plugin in `vite.config.ts` inlines the `eval()` wrappers that `@react-jvectormap/core` ships. The dashboard CSP skips `/backend/*`, and missing `/assets/*` files return 404 so `index.html` is never cached in their place. The local API sent all four headers.
 
 ---
 

@@ -44,6 +44,16 @@ export function buildApp(logger: FastifyServerOptions["logger"] = false) {
     });
   });
 
+  app.addHook("onSend", async (_request, reply, payload) => {
+    reply.headers({
+      "Strict-Transport-Security": "max-age=31536000",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    });
+    return payload;
+  });
+
   app.addHook("onResponse", async (request, reply) => {
     const route = request.routeOptions.url;
     const statusCode = reply.statusCode;
