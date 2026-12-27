@@ -88,7 +88,7 @@ export async function statsRoutes(app: FastifyInstance) {
             .code(400)
             .send({ message: "Invalid query parameters", errors: error.issues });
         }
-        app.log.error(error, `Failed to fetch ${label} stats`);
+        request.log.error({ err: error }, `Failed to fetch ${label} stats`);
         return reply.code(500).send({ message: "Internal server error" });
       }
     });
@@ -202,7 +202,7 @@ export async function statsRoutes(app: FastifyInstance) {
           .code(400)
           .send({ message: "Invalid body", errors: error.issues });
       }
-      app.log.error(error, "Failed to compute funnel");
+      request.log.error({ err: error }, "Failed to compute funnel");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -294,7 +294,7 @@ export async function statsRoutes(app: FastifyInstance) {
           .code(400)
           .send({ message: "Invalid query parameters", errors: error.issues });
       }
-      app.log.error(error, "Failed to fetch cohort stats");
+      request.log.error({ err: error }, "Failed to fetch cohort stats");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -375,7 +375,7 @@ export async function statsRoutes(app: FastifyInstance) {
           .code(400)
           .send({ message: "Invalid query parameters", errors: error.issues });
       }
-      app.log.error(error, "Failed to export events");
+      request.log.error({ err: error }, "Failed to export events");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });

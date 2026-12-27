@@ -48,6 +48,14 @@ When you open the dashboard, it compares the period you selected against the one
 
 If `ALERT_WEBHOOK_URL` is set, the server checks hourly and posts to that webhook when a site's last 24 hours fall under 30% of its 7-day average. Sites under 20 events a day are skipped, since normal swings look like outages at that volume. One alert per site per day. Set it to a Discord webhook to get pinged when tracking quietly breaks.
 
+Use **Refresh tracking status** on the Sites page after installing a snippet. A site with events shows its latest event time. This also works for sites below the alert threshold.
+
+### Server monitoring
+
+- Probe `GET /health` for process liveness and `GET /ready` to check Postgres connectivity.
+- When ingestion alerts are enabled, monitor `GET /health/ingestion-alerts` independently. It returns `503` until a check succeeds and when the last success is at least two hours old. A check only succeeds once it has queried Postgres and delivered any required alert.
+- Server logs are JSON. Group tracking requests by `outcome` to distinguish bot filtering, bad keys, disallowed origins, and ingestion failures. Request logs use route templates and omit query strings, headers, bodies, and IP addresses. Configure any reverse proxy or log collector that records requests to omit those fields too.
+
 ### Location & Device Analytics
 
 Understand your audience. Aggregate browser type, operating systems, languages, screen resolutions, and country/city-level geolocation.
@@ -182,6 +190,9 @@ For production hosting on a VPS or cloud provider, build the production bundle:
 ```bash
 # Compile TypeScript and generate Prisma clients
 npm run build
+
+# Apply database migrations before the new server starts
+npm exec -- prisma migrate deploy
 
 # Start the Node.js production server
 npm start

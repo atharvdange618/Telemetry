@@ -1,9 +1,10 @@
-import type { FastifyBaseLogger } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { prisma } from "./prisma";
 
 // Catches a site whose events suddenly stop arriving, like the six weeks
 // of broken cross-origin tracking that nobody noticed until a user did.
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
+const MAX_CHECK_AGE_MS = 2 * CHECK_INTERVAL_MS;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Below this many events a day, normal swings look like outages.
 const MIN_DAILY_BASELINE = 20;
@@ -68,7 +69,7 @@ export async function sendDiscordAlert(
     .slice(0, MAX_LISTED)
     .map(
       (d) =>
-        `- ${d.name} (${d.tenantId}): ${d.last24h} events in the last 24h, usually about ${Math.round(d.dailyBaseline)} a day`,
+        `- ${d.name.slice(0, 32)} (${d.tenantId}): ${d.last24h} events in the last 24h, usually about ${Math.round(d.dailyBaseline)} a day`,
     );
   if (drops.length > MAX_LISTED) {
     lines.push(`- and ${drops.length - MAX_LISTED} more`);
@@ -76,6 +77,7 @@ export async function sendDiscordAlert(
 
   const res = await fetch(webhookUrl, {
     method: "POST",
+    signal: AbortSignal.timeout(10_000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       content: `Event volume dropped on ${drops.length} site(s):\n${lines.join("\n")}`,
@@ -86,31 +88,56 @@ export async function sendDiscordAlert(
   if (!res.ok) throw new Error(`Discord webhook returned ${res.status}`);
 }
 
-export function startIngestionAlerts(log: FastifyBaseLogger): void {
+export function registerIngestionAlerts(app: FastifyInstance): void {
   const webhookUrl = process.env.ALERT_WEBHOOK_URL;
+  let lastSuccess: number | undefined;
+
+  app.get("/health/ingestion-alerts", async (_request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    if (!webhookUrl) return reply.code(503).send({ status: "disabled" });
+    const lastSuccessfulCheckAt = lastSuccess === undefined ? null : new Date(lastSuccess);
+    if (lastSuccess === undefined || Date.now() - lastSuccess >= MAX_CHECK_AGE_MS) {
+      return reply.code(503).send({ status: "unavailable", lastSuccessfulCheckAt });
+    }
+    return { status: "ok", lastSuccessfulCheckAt };
+  });
+
   if (!webhookUrl) {
-    log.warn("ALERT_WEBHOOK_URL is not set, so ingestion alerts are off");
+    app.log.warn("ALERT_WEBHOOK_URL is not set, so ingestion alerts are off");
     return;
   }
 
   // One alert per site per day. ponytail: in memory, so a restart can
   // repeat an alert for a drop that's still ongoing.
   const lastAlerted = new Map<string, number>();
+  let running = false;
 
   const check = async () => {
+    if (running) return;
+    running = true;
     try {
       const now = Date.now();
       const drops = findDrops(await getTenantVolumes(new Date(now))).filter(
         (d) => now - (lastAlerted.get(d.tenantId) ?? 0) >= DAY_MS,
       );
-      if (drops.length === 0) return;
-      await sendDiscordAlert(webhookUrl, drops);
-      for (const d of drops) lastAlerted.set(d.tenantId, now);
+      if (drops.length > 0) {
+        await sendDiscordAlert(webhookUrl, drops);
+        for (const d of drops.slice(0, MAX_LISTED)) lastAlerted.set(d.tenantId, now);
+      }
+      lastSuccess = Date.now();
     } catch (error) {
-      log.error(error, "Ingestion alert check failed");
+      app.log.error({ err: error }, "Ingestion alert check failed");
+    } finally {
+      running = false;
     }
   };
 
-  setInterval(check, CHECK_INTERVAL_MS).unref();
-  void check();
+  let timer: NodeJS.Timeout | undefined;
+  app.addHook("onListen", async () => {
+    timer = setInterval(check, CHECK_INTERVAL_MS).unref();
+    void check();
+  });
+  app.addHook("onClose", async () => {
+    clearInterval(timer);
+  });
 }

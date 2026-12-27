@@ -4,7 +4,7 @@ import maxmind from "maxmind";
 
 vi.mock("maxmind", () => ({ default: { open: vi.fn() } }));
 
-const log = { warn: vi.fn() } as unknown as FastifyBaseLogger;
+const log = { info: vi.fn(), warn: vi.fn() } as unknown as FastifyBaseLogger;
 
 const records: Record<string, unknown> = {
   "203.0.113.7": { country: { names: { en: "India" } }, city: { names: { en: "Pune" } } },
@@ -48,6 +48,15 @@ describe("getGeoLocation", () => {
     await geo.loadGeoDatabase("test.mmdb", log);
 
     expect(geo.getGeoLocation("192.168.1.1")).toEqual({ country: null, city: null });
+  });
+
+  it("skips lookup when an address is malformed", async () => {
+    const get = vi.fn().mockImplementation(() => { throw new Error("invalid address"); });
+    vi.mocked(maxmind.open).mockResolvedValue({ get } as never);
+    const geo = await loadGeo();
+    await geo.loadGeoDatabase("test.mmdb", log);
+    expect(geo.getGeoLocation("invalid-address")).toEqual({ country: null, city: null });
+    expect(get).not.toHaveBeenCalled();
   });
 
   it("warns and returns nulls when the database file is missing", async () => {

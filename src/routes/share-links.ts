@@ -83,7 +83,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
             .code(400)
             .send({ message: "Invalid request body", errors: error.issues });
         }
-        privateApp.log.error(error, "Failed to create share link");
+        request.log.error({ err: error }, "Failed to create share link");
         return reply.code(500).send({ message: "Internal server error" });
       }
     });
@@ -111,7 +111,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
 
         return { shareLinks };
       } catch (error) {
-        privateApp.log.error(error, "Failed to list share links");
+        request.log.error({ err: error }, "Failed to list share links");
         return reply.code(500).send({ message: "Internal server error" });
       }
     });
@@ -138,7 +138,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
             .code(400)
             .send({ message: "Invalid request params", errors: error.issues });
         }
-        privateApp.log.error(error, "Failed to delete share link");
+        request.log.error({ err: error }, "Failed to delete share link");
         return reply.code(500).send({ message: "Internal server error" });
       }
     });
@@ -168,7 +168,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
         createdAt: shareLink.createdAt,
       };
     } catch (error) {
-      app.log.error(error, "Failed to fetch share link");
+      request.log.error({ err: error }, "Failed to fetch share link");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -237,7 +237,7 @@ export async function shareLinksRoutes(app: FastifyInstance) {
       });
       return data;
     } catch (error) {
-      app.log.error(error, "Failed to fetch shared stats");
+      request.log.error({ err: error }, "Failed to fetch shared stats");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });

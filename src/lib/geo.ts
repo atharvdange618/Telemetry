@@ -1,5 +1,6 @@
 import maxmind, { CityResponse, Reader } from "maxmind";
 import type { FastifyBaseLogger } from "fastify";
+import { isIP } from "node:net";
 
 let reader: Reader<CityResponse> | null = null;
 
@@ -20,14 +21,15 @@ export async function loadGeoDatabase(path: string, log: FastifyBaseLogger): Pro
       watchForUpdates: true,
       watchForUpdatesNonPersistent: true,
     });
+    log.info("GeoIP database loaded");
   } catch (err) {
-    log.warn({ err, path }, "GeoIP database not loaded; events will have no country or city");
+    log.warn({ err }, "GeoIP database not loaded; events will have no country or city");
   }
 }
 
 // Private and malformed IPs aren't in the database, so they come back null.
 export function getGeoLocation(ip: string): { country: string | null; city: string | null } {
-  const result = reader?.get(ip);
+  const result = isIP(ip) ? reader?.get(ip) : null;
   const country = result?.country?.names.en ?? null;
   return {
     country: country ? (COUNTRY_RENAMES[country] ?? country) : null,

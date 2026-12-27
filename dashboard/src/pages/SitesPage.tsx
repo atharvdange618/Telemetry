@@ -8,10 +8,11 @@ import {
 } from "@/components/ui/card";
 import { SEO } from "@/components/SEO";
 import { Input } from "@/components/ui/input";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Tenant } from "@/lib/types/dashboard.types";
+import { useTenants } from "@/hooks/useTenants";
 import { Badge } from "@/components/ui/badge";
 import { X, Copy, Check, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -57,10 +58,7 @@ const SitesPage = () => {
   const [newDomain, setNewDomain] = useState("");
   const [copiedTenantId, setCopiedTenantId] = useState<string | null>(null);
 
-  const { data: tenantsData, isLoading } = useQuery({
-    queryKey: ["tenants"],
-    queryFn: () => fetchAPI(`${API_URL}/api/tenants`),
-  });
+  const { data: tenantsData, isLoading, isFetching, isError, refetch } = useTenants();
 
   const createTenant = useMutation({
     mutationFn: (data: { name: string; domains: string[] }) =>
@@ -210,7 +208,13 @@ const SitesPage = () => {
       </Card>
 
       <div className="mt-8">
-        <h2 className="text-2xl font-bold mb-4">Your Sites</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-2xl font-bold">Your Sites</h2>
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+            Refresh tracking status
+          </Button>
+        </div>
+        {isError && <p role="alert">Couldn't load tracking status. Try again.</p>}
         <div className="space-y-4">
           {isLoading && <p>Loading sites...</p>}
           {tenantsData?.tenants?.map((tenant: Tenant) => (
@@ -303,6 +307,19 @@ const SitesPage = () => {
                     )}
                   </Button>
                 </div>
+                <p className="text-sm text-muted-foreground">
+                  {tenant.lastEventAt ? (
+                    <>Last event received{" "}
+                      <time dateTime={tenant.lastEventAt}>
+                        {new Date(tenant.lastEventAt).toLocaleString()}
+                      </time>
+                    </>
+                  ) : tenant.lastEventAt === null ? (
+                    "No events received yet"
+                  ) : (
+                    "Tracking status unavailable"
+                  )}
+                </p>
 
                 <h3 className="font-semibold">Allowed Domains</h3>
                 <div className="flex flex-wrap gap-2">

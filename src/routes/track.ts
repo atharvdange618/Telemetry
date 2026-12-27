@@ -4,6 +4,14 @@ import { createEventSchema, CreateEventInput } from "../lib/schemas";
 import { createHash, timingSafeEqual } from "crypto";
 import { getRotatingSalt } from "../lib/visitor-salt";
 import { getGeoLocation } from "../lib/geo";
+import type { Prisma } from "../../generated/prisma";
+
+declare module "fastify" {
+  interface FastifyReply {
+    trackOutcome?: "rate_limited" | "bot_filtered" | "tenant_not_found"
+      | "invalid_api_key" | "origin_not_allowed" | "accepted" | "ingestion_failed";
+  }
+}
 
 // Hashing both sides to a fixed-length digest before comparing sidesteps
 // timingSafeEqual's requirement that both buffers be the same length,
@@ -72,17 +80,7 @@ const trackCorsConfig = {
 };
 
 export async function trackRoutes(app: FastifyInstance) {
-  app.addHook("preHandler", async (request, reply) => {
-    if (request.url === "/api/track" && request.method === "POST") {
-      if (isTrackRateLimited(request.ip)) {
-        return reply.code(429).send({ message: "Rate limit exceeded" });
-      }
-      const ua = request.headers["user-agent"] || "";
-      if (isBot(ua)) {
-        return reply.code(403).send({ message: "Forbidden" });
-      }
-    }
-  });
+  app.decorateReply("trackOutcome");
 
   // The CORS plugin's own preflight route is a global wildcard ('OPTIONS *')
   // registered with the app-wide defaults, so it never sees this route's
@@ -106,6 +104,16 @@ export async function trackRoutes(app: FastifyInstance) {
         body: createEventSchema,
       },
       config: trackCorsConfig,
+      async preHandler(request, reply) {
+        if (isTrackRateLimited(request.ip)) {
+          reply.trackOutcome = "rate_limited";
+          return reply.code(429).send({ message: "Rate limit exceeded" });
+        }
+        if (isBot(request.headers["user-agent"] || "")) {
+          reply.trackOutcome = "bot_filtered";
+          return reply.code(403).send({ message: "Forbidden" });
+        }
+      },
     },
     async (request, reply) => {
       const { tenantId, apiKey: providedApiKey, ...eventData } = request.body as CreateEventInput & { apiKey?: string };
@@ -116,10 +124,12 @@ export async function trackRoutes(app: FastifyInstance) {
         });
 
         if (!tenant) {
+          reply.trackOutcome = "tenant_not_found";
           return reply.code(404).send({ message: "Tenant not found" });
         }
 
         if (tenant.apiKey && !safeCompare(tenant.apiKey, providedApiKey || "")) {
+          reply.trackOutcome = "invalid_api_key";
           return reply.code(403).send({ message: "Invalid API key" });
         }
 
@@ -127,6 +137,7 @@ export async function trackRoutes(app: FastifyInstance) {
         // without one come from servers, which the API key authenticates.
         const origin = request.headers.origin;
         if (origin && !isOriginAllowedForTenant(origin, tenant.domains)) {
+          reply.trackOutcome = "origin_not_allowed";
           return reply.code(403).send({
             message: `${origin} isn't an allowed domain for this site. Add it in Telemetry settings.`,
           });
@@ -179,7 +190,7 @@ export async function trackRoutes(app: FastifyInstance) {
               ...shared,
               type: "goal",
               goalName: eventData.goalName,
-              properties: eventData.properties as any || undefined,
+              properties: eventData.properties as Prisma.InputJsonObject | undefined,
             },
           });
         } else if (type === "outbound") {
@@ -217,9 +228,11 @@ export async function trackRoutes(app: FastifyInstance) {
           });
         }
 
+        reply.trackOutcome = "accepted";
         return reply.code(201).send({ message: "Event Received" });
       } catch (error) {
-        app.log.error(error, "Failed to process event");
+        reply.trackOutcome = "ingestion_failed";
+        request.log.error({ err: error }, "Failed to process event");
         return reply.code(500).send({ message: "Internal server error" });
       }
     }

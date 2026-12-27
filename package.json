@@ -5,10 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "prisma generate && tsc -p tsconfig.build.json && mkdir -p dist/generated && cp -r src/generated/prisma dist/generated/prisma",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "seed": "tsx prisma/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run --dir src"
   },
   "keywords": [
     "telemetry",

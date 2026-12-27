@@ -4,6 +4,7 @@ import { authHook } from "../hooks/auth";
 import { prisma } from "../lib/prisma";
 import { tenantBodySchema, tenantParamsSchema } from "../lib/schemas";
 import { randomBytes } from "crypto";
+import type { Tenant } from "../../generated/prisma";
 
 export function generateApiKey(): string {
   const prefix = "tlv";
@@ -21,19 +22,25 @@ export async function tenantRoutes(app: FastifyInstance) {
     try {
       const userId = request.userId!;
 
-      const tenants = await prisma.tenant.findMany({
-        where: {
-          users: {
-            some: {
-              userId: userId,
-            },
-          },
-        },
-      });
+      // The tenant/date index lets PostgreSQL stop at the newest event for each site.
+      const tenants = await prisma.$queryRaw<(Tenant & { lastEventAt: Date | null })[]>`
+        SELECT t.id, t.name, t."apiKey", t.domains, t."createdAt", (
+          SELECT e."createdAt"
+          FROM "Event" e
+          WHERE e."tenantId" = t.id
+          ORDER BY e."createdAt" DESC
+          LIMIT 1
+        ) AS "lastEventAt"
+        FROM "Tenant" t
+        WHERE EXISTS (
+          SELECT 1 FROM "TenantUser" tu
+          WHERE tu."tenantId" = t.id AND tu."userId" = ${userId}
+        )
+      `;
 
       return { tenants };
     } catch (error) {
-      app.log.error(error, "Failed to fetch tenants");
+      request.log.error({ err: error }, "Failed to fetch tenants");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -58,7 +65,7 @@ export async function tenantRoutes(app: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.code(400).send({ message: "Invalid request body", errors: error.issues });
       }
-      app.log.error(error, "Failed to create tenant");
+      request.log.error({ err: error }, "Failed to create tenant");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -87,7 +94,7 @@ export async function tenantRoutes(app: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.code(400).send({ message: "Invalid request", errors: error.issues });
       }
-      app.log.error(error, "Failed to update tenant");
+      request.log.error({ err: error }, "Failed to update tenant");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });
@@ -112,7 +119,7 @@ export async function tenantRoutes(app: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.code(400).send({ message: "Invalid request", errors: error.issues });
       }
-      app.log.error(error, "Failed to delete tenant");
+      request.log.error({ err: error }, "Failed to delete tenant");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });

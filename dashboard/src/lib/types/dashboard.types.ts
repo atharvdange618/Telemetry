@@ -3,6 +3,7 @@ export interface Tenant {
   name: string;
   apiKey: string | null;
   domains: string[];
+  lastEventAt?: string | null;
 }
 
 // The dashboard's date range: a preset period, or explicit ISO start/end.

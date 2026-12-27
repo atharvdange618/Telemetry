@@ -4,11 +4,15 @@ import type { Tenant } from "../../generated/prisma";
 import { prisma } from "../lib/prisma";
 import { buildApp } from "../app";
 import { isOriginAllowedForTenant } from "./track";
+import { serverLogger } from "../lib/logging";
+import { Writable } from "node:stream";
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
+    $queryRaw: vi.fn(),
     tenant: { findUnique: vi.fn() },
     event: { create: vi.fn() },
+    shareLink: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
 
@@ -59,8 +63,18 @@ describe("isOriginAllowedForTenant", () => {
   });
 });
 
+it("rejects a malformed dashboard origin at startup without echoing the value", () => {
+  vi.stubEnv("FRONTEND_URL", "https://dashboard.test/private-path");
+  try {
+    expect(() => buildApp()).toThrow(/^FRONTEND_URL must be an HTTP or HTTPS origin$/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 describe("/api/track", () => {
   let app: FastifyInstance;
+  let logs: string;
 
   beforeAll(async () => {
     process.env.FRONTEND_URL = DASHBOARD;
@@ -69,7 +83,15 @@ describe("/api/track", () => {
     process.env.GITHUB_CLIENT_ID = "test-client-id";
     process.env.GITHUB_CLIENT_SECRET = "test-client-secret";
     process.env.BASE_URL = "http://localhost:3000";
-    app = buildApp();
+    app = buildApp({
+      ...serverLogger,
+      stream: new Writable({
+        write(chunk: Buffer, _encoding, callback) {
+          logs += chunk.toString();
+          callback();
+        },
+      }),
+    });
     await app.ready();
   });
 
@@ -78,6 +100,7 @@ describe("/api/track", () => {
   });
 
   beforeEach(() => {
+    logs = "";
     vi.mocked(prisma.tenant.findUnique).mockReset().mockResolvedValue(siteA);
     vi.mocked(prisma.event.create).mockReset();
   });
@@ -150,5 +173,53 @@ describe("/api/track", () => {
       expect(fromDashboard.headers["access-control-allow-origin"]).toBe(DASHBOARD);
       expect(fromDashboard.headers["access-control-allow-credentials"]).toBe("true");
     });
+  });
+
+  it("distinguishes tracking outcomes without recording request data", async () => {
+    await track("https://site-a.test");
+    await track("https://private-origin.test");
+    vi.mocked(prisma.tenant.findUnique).mockResolvedValueOnce({
+      ...siteA,
+      apiKey: "stored-secret",
+    });
+    await track();
+    const bot = await app.inject({
+      method: "POST",
+      url: "/api/track?sample=private-query",
+      remoteAddress: "203.0.113.8",
+      headers: { "user-agent": "example-bot" },
+      payload: { ...pageview, apiKey: "submitted-secret" },
+    });
+    expect(bot.statusCode).toBe(403);
+    vi.mocked(prisma.event.create).mockRejectedValueOnce(
+      Object.assign(new Error("private-db-error"), { code: "P1001" }),
+    );
+    expect((await track()).statusCode).toBe(500);
+    for (const outcome of ["accepted", "origin_not_allowed", "invalid_api_key", "bot_filtered", "ingestion_failed"]) {
+      expect(logs).toContain(`"outcome":"${outcome}"`);
+    }
+    expect(logs).toContain('"code":"P1001"');
+    expect(logs).not.toMatch(/private-origin|stored-secret|submitted-secret|private-db-error|private-query|203\.0\.113\.8/);
+  });
+
+  it("records route templates for shared links and misses", async () => {
+    await app.inject("/login/github/callback?code=private-oauth-code&state=private-state");
+    await app.inject("/api/shared/private-share-token");
+    await app.inject("/private-unknown-path");
+
+    expect(logs).toContain('"route":"/login/github/callback"');
+    expect(logs).toContain('"route":"/api/shared/:token"');
+    expect(logs).toContain('"route":"unmatched"');
+    expect(logs).not.toContain("private-");
+  });
+
+  it("reports database availability separately from process liveness", async () => {
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([{ "?column?": 1 }])
+      .mockRejectedValueOnce(new Error("private-db-error"));
+    expect((await app.inject("/ready")).statusCode).toBe(200);
+    expect((await app.inject("/ready")).statusCode).toBe(503);
+    expect((await app.inject("/health")).statusCode).toBe(200);
+    expect(logs).not.toContain("private-db-error");
   });
 });

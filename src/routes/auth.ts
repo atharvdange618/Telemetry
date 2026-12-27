@@ -41,11 +41,16 @@ export async function authRoutes(app: FastifyInstance) {
         await app.githubOAuth.getAccessTokenFromAuthorizationCodeFlow(request);
 
       const githubUserResponse = await fetch(`${process.env.GITHUB_URL}/user`, {
+        signal: AbortSignal.timeout(10_000),
         headers: {
           Authorization: `Bearer ${token.access_token}`,
           "User-Agent": "Telemetry-App",
         },
       });
+      if (!githubUserResponse.ok) {
+        request.log.warn({ upstreamStatus: githubUserResponse.status }, "GitHub profile request failed");
+        return reply.redirect(`${process.env.FRONTEND_URL}/`);
+      }
 
       const githubUserData = await githubUserResponse.json();
       const {
@@ -58,12 +63,17 @@ export async function authRoutes(app: FastifyInstance) {
       const githubEmailsResponse = await fetch(
         `${process.env.GITHUB_URL}/user/emails`,
         {
+          signal: AbortSignal.timeout(10_000),
           headers: {
             Authorization: `Bearer ${token.access_token}`,
             "User-Agent": "Telemetry-App",
           },
         },
       );
+      if (!githubEmailsResponse.ok) {
+        request.log.warn({ upstreamStatus: githubEmailsResponse.status }, "GitHub email request failed");
+        return reply.redirect(`${process.env.FRONTEND_URL}/`);
+      }
       const githubEmailsData = await githubEmailsResponse.json();
       const primaryEmail = z
         .array(githubEmailSchema)
@@ -140,7 +150,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       return reply.redirect(`${process.env.FRONTEND_URL}/dashboard`);
     } catch (error) {
-      app.log.error(error, "Error in GitHub OAuth callback");
+      request.log.error({ err: error }, "Error in GitHub OAuth callback");
       return reply.redirect(`${process.env.FRONTEND_URL}/`);
     }
   });
@@ -162,7 +172,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       return { user };
     } catch (error) {
-      app.log.error(error, "Error fetching user");
+      request.log.error({ err: error }, "Error fetching user");
       return reply.code(500).send({ message: "Internal server error" });
     }
   });

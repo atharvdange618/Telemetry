@@ -14,10 +14,18 @@ import { authRoutes } from "./routes/auth";
 import { statsRoutes } from "./routes/stats";
 import { tenantRoutes } from "./routes/tenants";
 import { shareLinksRoutes } from "./routes/share-links";
+import { prisma } from "./lib/prisma";
 
 // Builds the app without listening, so tests can drive the real plugin and
 // CORS wiring through app.inject().
 export function buildApp(logger: FastifyServerOptions["logger"] = false) {
+  const frontendUrl = process.env.FRONTEND_URL;
+  const frontend = frontendUrl && URL.canParse(frontendUrl) ? new URL(frontendUrl) : null;
+  if (!frontend || !["http:", "https:"].includes(frontend.protocol)
+    || frontend.href !== `${frontend.origin}/`) {
+    throw new Error("FRONTEND_URL must be an HTTP or HTTPS origin");
+  }
+
   const app = Fastify({
     // Exactly one reverse proxy (nginx) sits in front of this process on the
     // same host. trustProxy: true would trust the entire client-supplied
@@ -25,6 +33,30 @@ export function buildApp(logger: FastifyServerOptions["logger"] = false) {
     // /api/track rate limiter. 1 hop trusts only what nginx itself appended.
     trustProxy: 1,
     logger,
+    disableRequestLogging: true,
+  });
+
+  app.setNotFoundHandler((request, reply) => {
+    return reply.code(404).send({
+      message: `Route ${request.method}:${request.url} not found`,
+      error: "Not Found",
+      statusCode: 404,
+    });
+  });
+
+  app.addHook("onResponse", async (request, reply) => {
+    const route = request.routeOptions.url;
+    const statusCode = reply.statusCode;
+    const outcome = route === "/api/track"
+      ? reply.trackOutcome ?? (statusCode === 400 ? "invalid_request" : undefined)
+      : undefined;
+    request.log.info({
+      method: request.method,
+      route: route ?? "unmatched",
+      statusCode,
+      durationMs: reply.elapsedTime,
+      outcome,
+    }, "Request completed");
   });
 
   app.register(fastifyCookie, {
@@ -37,7 +69,7 @@ export function buildApp(logger: FastifyServerOptions["logger"] = false) {
   // per-route, since it's called from arbitrary customer sites
   // and carries no cookies.
   app.register(cors, {
-    origin: process.env.FRONTEND_URL,
+    origin: frontend.origin,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     credentials: true,
   });
@@ -59,6 +91,16 @@ export function buildApp(logger: FastifyServerOptions["logger"] = false) {
 
   app.get("/health", async () => {
     return { status: "ok" };
+  });
+
+  app.get("/ready", async (_request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return { status: "ok" };
+    } catch {
+      return reply.code(503).send({ status: "unavailable" });
+    }
   });
 
   return app;
