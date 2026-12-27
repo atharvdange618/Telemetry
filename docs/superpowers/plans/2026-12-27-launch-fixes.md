@@ -1,0 +1,556 @@
+# Launch Fixes Plan
+
+**Goal:** Fix every issue from the 2026-12-27 launch audit of https://usetelemetry.vercel.app and https://usetelemetry.hogyoku.cloud, and track each one to done.
+
+**Tech stack:** Fastify 5, Prisma 6, PostgreSQL, Zod 4 on the API. React 19, Vite 7, react-router-dom 7, TanStack Query 5, Tailwind 4 in `dashboard/`. Vitest 5 and npm in both.
+
+## How to use this plan
+
+- Each issue has an ID (`L01` to `L29`). Tick its box in the tracker when its **Done when** checks pass.
+- Work in the order listed. Dependencies between issues are noted on each one.
+- Items marked **Needs Atharv** wait on an action or approval only you can give.
+- Commit only when Atharv asks. Use Conventional Commits with no AI attribution.
+- Before each commit, run `npx tsc --noEmit` and `npm test` at the root, and `npm run lint`, `npx tsc -b`, and `npm test` in `dashboard/`.
+- New or changed code gets a Vitest test. For a bug, write the failing test first.
+- Strict TypeScript, no `any`. No em dashes in new copy or comments.
+- Add no new package without asking first.
+
+## Decisions already made
+
+- **Audience:** Account holders are mostly Atharv and friends. Visitors to the sites they track come from the US, China, Africa, the EU, and elsewhere, so privacy text covers GDPR and UK GDPR.
+- **Share links:** Viewers see only the period the owner chose.
+- **Legal identity:** Atharv Dange, `atharvdange618@gmail.com`, Pune. Jurisdiction is Pune, Maharashtra, India, under Indian law. No street address was given, so contact is by email.
+
+## Tracker
+
+| Done | ID | Issue | Area | Estimate |
+|---|---|---|---|---|
+| [x] | L01 | Vulnerable dependencies | Security | 60 min |
+| [ ] | L02 | Session cookie flags | Security | 90 min |
+| [x] | L03 | CSRF protection | Security | 30 min |
+| [x] | L04 | Request limits and input caps | Security | 45 min |
+| [ ] | L05 | Share link scope | Security | 30 min |
+| [ ] | L06 | CSV formula injection | Security | 15 min |
+| [ ] | L07 | Orphaned share links | Security | 20 min |
+| [ ] | L08 | Database role | Security | 30 min |
+| [ ] | L09 | Security headers | Security | 45 min |
+| [ ] | L10 | Error monitoring | Reliability | 60 min |
+| [ ] | L11 | Custom 404 and error page | Reliability | 30 min |
+| [ ] | L12 | Forms | Product | 45 min |
+| [ ] | L13 | Destructive actions | Product | 20 min |
+| [ ] | L14 | Privacy policy | Legal | 40 min |
+| [ ] | L15 | Terms of service | Legal | 25 min |
+| [ ] | L16 | MaxMind attribution | Legal | 10 min |
+| [ ] | L17 | Cookie consent and owner guidance | Legal | 20 min |
+| [ ] | L18 | Broken documentation link | Content | 15 min |
+| [ ] | L19 | FAQ and landing copy | Content | 10 min |
+| [ ] | L20 | Fonts | Performance | 25 min |
+| [ ] | L21 | Page load speed | Performance | 60 min |
+| [ ] | L22 | Color contrast | Accessibility | 40 min |
+| [ ] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
+| [ ] | L24 | Mobile layout and tap targets | Mobile | 40 min |
+| [ ] | L25 | Sitemap and robots.txt | SEO | 10 min |
+| [ ] | L26 | Social share image | SEO | 10 min |
+| [ ] | L27 | Favicon and app icons | SEO | 15 min |
+| [ ] | L28 | Structured data | SEO | 10 min |
+| [ ] | L29 | Landing page analytics | Analytics | 30 min |
+| [ ] | C01 | Remove dead code and unused packages | Cleanup | 20 min |
+| [ ] | C02 | Final launch re-audit | Verification | 30 min |
+
+Total estimate is about 16 hours. The earlier 6 to 8 hour figure covered only the 19 failures at a lighter level of detail.
+
+---
+
+## Security
+
+### L01. Vulnerable dependencies
+
+**Problem:** `npm audit --omit=dev` reports 18 advisories in the API (1 critical, 14 high, 3 moderate) and 5 high in the dashboard.
+
+**Steps**
+
+- [x] Update Fastify to 5.12.10, Zod to 4.6.7, and refresh the API lockfile with `npm audit fix`.
+- [x] Update `@fastify/static` to 11.0.0 and document Node.js 24 to match Docker. The new Fastify version requires validating the proxy address, so the API trusts forwarding headers from the immediate loopback peer.
+- [x] Update Prisma Client and CLI together to 6.19.3. Declare the CLI under `devDependencies` and install dev dependencies for the build and migration steps.
+- [x] Update `react-router-dom` to 7.18.8 and Zod to 4.6.7, and refresh the dashboard lockfile with `npm audit fix`.
+- [x] Move the build-only `@tailwindcss/vite` plugin to `devDependencies`.
+
+**Done when:** `npm audit --omit=dev` is clean in both folders, or any leftover is written down here with the reason it can't be reached at runtime. Builds and tests pass, and `/analytics.js` and `/docs.md` still load.
+
+**Local verification**
+
+- The API production audit went from 18 findings to four high findings, with zero critical. npm retains the CLI via Prisma Client's optional peer dependency. All four findings trace to the CLI's `@prisma/config` tree (`prisma`, `@prisma/config`, `deepmerge-ts`, and `effect`). The API uses the generated client. The built API opened a real database connection and served both public files without loading any of the flagged modules. The CLI still uses that tree during build and migration. Resolving those findings upstream requires a separate Prisma major upgrade.
+- The dashboard production audit went from five high findings to zero. The full audit still flags `tar` via Tailwind's build tooling.
+- Both builds and typechecks passed. The API passed 65 tests and the dashboard passed 33. Dashboard lint reported three existing warnings and zero errors.
+- Prisma applied all eight migrations to disposable Postgres 17. A second run found zero pending migrations. The production host remains unverified. Confirm nginx connects to Fastify over loopback during rollout.
+
+### L02. Session cookie flags
+
+**Problem:** The dashboard (`usetelemetry.vercel.app`) and API (`usetelemetry.hogyoku.cloud`) used a cross-site session cookie with `SameSite=None`. Browsers that block third-party cookies can drop the login. The OAuth state cookie lacked `Secure`.
+
+**Approach:** Serve the dashboard's API calls from the dashboard's own origin through a Vercel rewrite. The cookie then belongs to the dashboard host and can be `SameSite=Lax`, with no new domain to buy.
+
+**Trade-off:** Every dashboard request takes an extra hop through Vercel, and `dashboard/vercel.json` hardcodes the API host. The alternative is putting the dashboard on a subdomain of the API's domain, which avoids the hop but needs control of that domain's DNS.
+
+**Steps**
+
+- [x] Rewrite `/backend` requests for auth and dashboard API routes before the SPA fallback in Vercel. The allowlist leaves `/api/track` on the public API. Disable edge and browser caching for `/backend` responses.
+- [x] Add the same `/backend` proxy in Vite. `API_PROXY_TARGET` defaults to `http://127.0.0.1:3000` locally and points to `http://api:3000` in Docker.
+- [x] Move dashboard calls and sign-in links to the shared `API_URL` at `/backend`. Keep `VITE_API_URL` for the embed snippet.
+- [x] Use `SameSite=Lax` and `HttpOnly` for both cookies. Add `Secure` when the dashboard uses HTTPS. Share the session cookie policy across login and logout.
+- [x] Test HTTP and HTTPS session cookies, the OAuth state cookie and callback URL, and dashboard auth requests.
+- [x] Document local, Docker, and production setup in the README and environment example.
+- [x] Roll out the API and dashboard and move the GitHub callback to `https://usetelemetry.vercel.app/backend/login/github/callback`. The OAuth app now lists only this redirect URI.
+- [x] Verify production sign-in and sign-out in a Chromium browser, the OAuth state cookie and session clearing headers, API readiness, and tracking-script delivery from the API origin.
+- [ ] Repeat browser verification in Firefox and Safari. Verify receipt of a new real tracking event after rollout.
+
+**Local verification:** Both builds and typechecks passed, along with 69 API tests and 33 dashboard tests. Dashboard lint reported three existing warnings. The real Vite proxy forwarded OAuth's redirect and state cookie, `/me`, and logout, and excluded tracking. The Vercel route pattern passed local parser checks.
+
+**Production verification:** Vercel promoted `dpl_73djvn1kiTRouT3fXTu3zwYbB9pb`. GitHub sign-in reached the dashboard and returned 200 from `/backend/me`. Signing out through the account menu returned it to 401. The API readiness endpoint, tracking script, and ingestion monitor returned 200. The OAuth state and logout headers carried `Secure`, `HttpOnly`, and `SameSite=Lax`. Browser coverage is currently Chromium via Helium.
+
+The live API's `dist` links to `/root/telemetry-l02.iWsdrb/app/dist`. Keep that checkout while it serves traffic. The VPS rollback files are at `/root/telemetry-l02-rollback.p2qKhF`. A full rollback also requires the previous Vercel deployment and GitHub callback. The previous Vercel deployment was `dpl_5CFpBbwh315Pc7bi85e8eABtKVo8`.
+
+**Done when:** Login and logout work in Chrome, Firefox, and Safari on production. The `userId` cookie is `HttpOnly; Secure; SameSite=Lax` on the dashboard host, and the OAuth state cookie has `Secure`.
+
+### L03. CSRF protection
+
+**Problem:** Session-authenticated mutations relied on the cookie alone, and logout accepted GET.
+
+**Depends on:** L02.
+
+**Steps**
+
+- [x] Require the configured dashboard origin for authenticated methods other than `GET`, `HEAD`, and `OPTIONS`.
+- [x] Switch the account menu to `POST /logout` and enforce the same origin check before clearing the session.
+- [x] Test rejected origins, a successful dashboard mutation, POST logout, and the old GET route.
+
+**Done when:** Tests show a mutation with a foreign or missing `Origin` returns 403 and changes nothing, the dashboard origin succeeds, and `GET /logout` returns 404.
+
+**Local verification:** Both builds and typechecks passed. All 79 API tests and 33 dashboard tests passed. Dashboard lint reported three existing warnings. A Vite proxy smoke test verified 403 for missing and foreign origins, 200 and cookie clearing for dashboard POST, and 404 for GET. Roll out the API and dashboard together because the logout method changes on both sides.
+
+**Production rollout:** Vercel promoted `dpl_6Boejb7iQS3veSq4K9fgFknn6grD` after the VPS API passed readiness and logout checks. Through the public dashboard, GET logout returned 404, POST with a missing or foreign origin returned 403, and POST with the dashboard origin returned 200 and cleared the cookie. Browser logout changed `/backend/me` from 200 to 401. Signing in again restored 200.
+
+The live API's `dist` links to `/root/telemetry-l03.CF43ZQ/app/dist`. Keep that checkout while it serves traffic. To roll back, restore the L02 API release at `/root/telemetry-l02.iWsdrb/app/dist` and Vercel deployment `dpl_73djvn1kiTRouT3fXTu3zwYbB9pb` together. Both releases use the same GitHub callback.
+
+### L04. Request limits and input caps
+
+**Problem:** Fastify uses its default 1 MiB body limit, and event fields have no length limits. The tracking key is public in page HTML, so anyone can store large events.
+
+**Steps**
+
+- [x] Cap API bodies at 64 KiB and `POST /api/track` bodies at 16 KiB.
+- [x] Truncate URL fields at 2,048 UTF-8 bytes without splitting characters, so multibyte paths and referrers fit the existing Postgres indexes. Truncate UTM values at 256 characters and reject oversized short fields.
+- [x] Limit goal properties to 20 keys and 2 KiB serialized JSON. Values must be strings, numbers, booleans, or null.
+- [x] Restrict outbound events to HTTP and HTTPS in the tracker and API schema.
+- [x] Cap screen dimensions at 32,768 pixels, timings at 3,600,000 ms, and CLS at 100.
+- [x] Cap site names at 100 characters and allow at most 20 domains. Cap segment filters and funnel steps.
+- [x] Count tracking requests toward the 30-per-minute IP limit before body parsing.
+- [x] Share a 300-per-minute IP budget across public shared-view routes. Use serializable transactions to enforce 25 admin sites and 100 share links per user. The IP is the address the API resolves from the connection and trusted proxy.
+- [x] Validate required environment variables at startup. `COOKIE_SECRET` and `VISITOR_SALT` need at least 32 characters each. Startup errors list variable names only.
+- [x] Document limits and the `413` response in `public/docs.md`.
+
+**Note:** Requests with no `Origin` are accepted on purpose today and pinned by a test. This plan keeps that behavior, because a non-browser client can forge `Origin` anyway. Size caps and rate limits are the real control.
+
+**Done when:** Tests cover truncation, rejection of oversized fields, a `413` for a large body, and invalid requests counting toward the rate limit.
+
+**Local verification**
+
+The API build, typecheck, and all 102 API tests passed. In disposable Postgres, four simultaneous creates competing for the last slot gave one 201 and three 409s for both quotas. Postgres stored a truncated multibyte path. The server refused to start with a short cookie secret and reported only the variable name. No database migration is required for L04.
+
+**Rollout**
+
+The production `.env` at `/home/hogyoku-usetelemetry/htdocs/usetelemetry.hogyoku.cloud/Telemetry/.env` was checked in CloudPanel. `COOKIE_SECRET` and `VISITOR_SALT` are each 64 characters, and every other required variable is present.
+
+**Production rollout:** The live API's `dist` links to `/root/telemetry-l04.DyqiYz/app/dist`, and `public/analytics.js` and `public/docs.md` in the production checkout were replaced with the L04 versions. The dashboard was unchanged. Live checks returned 200 from `/ready` and the ingestion monitor, 413 for oversized tracking and API bodies, and 400 for nested goal properties and a `javascript:` outbound URL. A valid event and an overlong path both passed validation and reached the tenant lookup. The dashboard proxy still reached `/me`, shared views, and GitHub sign-in.
+
+To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the two files from `/root/telemetry-l04.DyqiYz/old-public/`, and restart Telemetry in PM2.
+
+### L05. Share link scope
+
+**Problem:** `src/routes/share-links.ts` lets `query.period`, `query.startDate`, and `query.endDate` override the saved config.
+
+**Steps**
+
+- [ ] Build shared stats params only from the saved `config`. Keep `tz` from the query, since it only shifts chart buckets.
+- [ ] Validate the saved config with `shareLinkBodySchema.shape.config` when reading it, and return 404 for a malformed one. Default a missing period to `24h`.
+- [ ] Validate `startDate` and `endDate` as ISO datetimes on creation.
+- [ ] Remove `compare` and `insights` from `sharedStatsHandlers`. Both read the period before the chosen one.
+- [ ] In `SharedDashboardPage.tsx`, stop reading `searchParams`, drop the compare query, and show the shared period in the header.
+- [ ] Stop appending config to share URLs in `ShareButton.tsx` and `ShareLinksDialog.tsx`, and share one URL helper between them.
+- [ ] Tell the owner in `ShareButton.tsx` that viewers see only this period and these filters.
+
+**Done when:** A new `src/routes/share-links.test.ts` shows that overriding query params leaves the queried date range unchanged and that `compare` returns 400.
+
+### L06. CSV formula injection
+
+**Problem:** The export in `src/routes/stats.ts` writes event fields as-is, so a value starting with `=` can run as a formula in a spreadsheet.
+
+**Steps**
+
+- [ ] Move CSV cell escaping into `src/lib/csv.ts`.
+- [ ] Prefix string values that start with `=`, `+`, `-`, `@`, tab, or carriage return with a single quote. Leave numbers alone.
+- [ ] Quote values containing carriage returns.
+
+**Done when:** `src/lib/csv.test.ts` covers each prefix, negative numbers, commas, quotes, and newlines.
+
+### L07. Orphaned share links
+
+**Problem:** `ShareLink.tenantId` has no foreign key, so deleting a site leaves its links behind.
+
+**Steps**
+
+- [ ] Add a `tenant` relation with `onDelete: Cascade` in `prisma/schema.prisma`.
+- [ ] Write a migration that deletes existing orphaned rows first, then adds the foreign key.
+- [ ] Return 404 from `/api/shared/:token` if the tenant is missing, as a guard.
+
+**Done when:** The migration applies cleanly to a local database, and deleting a site removes its share links.
+
+### L08. Database role
+
+**Problem:** The production database role is unknown. The app should not run as a superuser.
+
+**Steps**
+
+- [ ] **Needs Atharv:** On the server, run `SELECT rolname, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user;` as the app user.
+- [ ] Add `docs/database-role.sql` that creates a `telemetry_app` role with only `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on the app tables, plus default privileges for future tables.
+- [ ] Document running migrations with a separate owner role and the app with `telemetry_app`.
+- [ ] **Needs Atharv:** Apply it in production and switch `DATABASE_URL`.
+
+**Done when:** The production app user has `rolsuper = false` and cannot drop tables, and `/ready` still returns 200.
+
+### L09. Security headers
+
+**Problem:** The dashboard sends only Vercel's HSTS. The API sends no HSTS or CSP.
+
+**Depends on:** L02 and L20, which remove outside origins the CSP would otherwise need.
+
+**Steps**
+
+- [ ] Add headers in `dashboard/vercel.json`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and a `Permissions-Policy` that disables camera, microphone, and geolocation.
+- [ ] Add a CSP: `default-src 'self'`, `img-src 'self' data: https://avatars.githubusercontent.com`, `style-src 'self' 'unsafe-inline'` for chart and motion styles, `connect-src 'self' https://usetelemetry.hogyoku.cloud`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`. Allow the tracker script and `cdn.jsdelivr.net` only if L29 ships.
+- [ ] Ship the CSP as `Content-Security-Policy-Report-Only` first, check every page for violations, then enforce it.
+- [ ] Set `Referrer-Policy: no-referrer` on `/shared/:path*` so share tokens never leak.
+- [ ] Add an `onSend` hook in `src/app.ts` for HSTS, `nosniff`, `Referrer-Policy`, and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+- [ ] Cache hashed `/assets/*` files with `public, max-age=31536000, immutable`.
+
+**Done when:** `curl -I` on both hosts shows the headers, and the browser console shows no CSP violations across the landing page and every dashboard page.
+
+---
+
+## Reliability
+
+### L10. Error monitoring
+
+**Problem:** API errors only reach log files, with their messages stripped. Frontend errors go nowhere.
+
+**Approach:** Reuse the existing `ALERT_WEBHOOK_URL` Discord webhook. It is already set up in production and needs no new package or vendor. Sentry would give better grouping and stack traces, but it adds a dependency and another data processor to disclose.
+
+**Steps**
+
+- [ ] Keep the error name and the stack's file and line frames in `src/lib/logging.ts`, while still dropping the message.
+- [ ] Add `src/lib/error-alert.ts` that posts 5xx errors to the webhook with route, error name, and code. Send at most one alert per route every 15 minutes, and never include request data.
+- [ ] Add `POST /api/client-errors`, limited to the dashboard origin, rate limited per IP, with a 4 KB body cap and a Zod schema for error name, route template, and stack frames.
+- [ ] Add `dashboard/src/lib/report-error.ts` and call it from the route error page, `window.onerror`, and `unhandledrejection`. Send route templates such as `/shared/:token`, never the real path or query.
+- [ ] Report only in production builds.
+
+**Done when:** Tests cover throttling, the payload schema, and that no share token or query string is sent. A forced error in a staging or local run with a test webhook arrives in Discord.
+
+### L11. Custom 404 and error page
+
+**Problem:** Unknown URLs redirect home with a 200, and a render crash shows React Router's default error screen.
+
+**Steps**
+
+- [ ] Create `dashboard/src/pages/NotFoundPage.tsx` with the site's styling, a link home, and `noindex`.
+- [ ] Create `dashboard/src/pages/RouteErrorPage.tsx` and set it as the root `errorElement` in `routes.tsx`.
+- [ ] Replace the catch-all rewrite in `dashboard/vercel.json` with rewrites for the known routes only, and emit a `404.html` from the build so unknown paths return a real 404 status.
+- [ ] Give `ProtectedRoute.tsx` a styled loading state in place of the bare "Loading..." text.
+
+**Done when:** Route tests cover the 404 page and the error page, and an unknown production URL returns HTTP 404.
+
+---
+
+## Product
+
+### L12. Forms
+
+**Problem:** The create-site form ignores empty input, hides the 3-character minimum, and shows no success message. Other inputs have similar gaps.
+
+**Steps**
+
+- [ ] Add visible labels and inline, field-linked errors to the create-site form in `SitesPage.tsx`.
+- [ ] Check the 3 to 100 character name rule on the client for create and rename.
+- [ ] Show a success toast after create, rename, domain changes, and delete.
+- [ ] Surface the server's validation message for 400 responses.
+- [ ] Cap the share label at 100 characters in `ShareButton.tsx` and ignore Enter while a request is pending.
+- [ ] Limit `FunnelSection.tsx` to 10 steps and explain why Analyze is disabled.
+- [ ] Handle clipboard failures in every copy button with an error toast.
+- [ ] Show an error state in `ShareLinksDialog.tsx` when the list fails to load, instead of "No share links yet."
+
+**Done when:** `SitesPage.test.tsx` covers validation, loading, success, and failure. A manual run against the local backend creates, renames, and deletes a site.
+
+### L13. Destructive actions
+
+**Problem:** Share links and allowed domains are removed with one click.
+
+**Steps**
+
+- [ ] Add a shared `ConfirmDialog` component.
+- [ ] Confirm share link deletion, naming the link and saying anyone using it loses access.
+- [ ] Confirm domain removal, naming the domain and saying its events will be rejected.
+- [ ] Name the site in the existing delete-site dialog.
+
+**Done when:** Tests show cancel does nothing, confirm sends the request, and a failure shows an error toast.
+
+---
+
+## Legal
+
+These pages are drafts based on what the code collects. They are a starting point and don't replace a lawyer's review.
+
+### L14. Privacy policy
+
+**Steps**
+
+- [ ] Create a shared `LegalLayout` and `dashboard/src/pages/PrivacyPage.tsx` at `/privacy`, with a visible "Last updated" date.
+- [ ] Identify the operator as Atharv Dange, Pune, India, contact `atharvdange618@gmail.com`.
+- [ ] Describe account data: GitHub email, name, avatar, and GitHub account ID.
+- [ ] Describe visitor data from the `Event` model: hashed visitor ID, session ID, page, full referrer URL, UTM values, device, browser, OS, language, screen size, country, city, scroll depth, outbound links, Web Vitals, and goals with properties.
+- [ ] Explain that the raw IP is used in memory for location and hashing and is never stored, and that the salt rotates quarterly.
+- [ ] State the roles: Atharv controls account data, and each site owner controls the visitor data their site collects, with Telemetry processing it for them.
+- [ ] List processors: Vercel, Hostinger, GitHub, jsDelivr for web-vitals, and Discord for alerts.
+- [ ] State retention honestly: events are kept until the site is deleted.
+- [ ] Cover GDPR and UK GDPR rights, the right to complain to a supervisory authority, international transfers, and India's DPDP Act.
+- [ ] Explain how to request deletion by email.
+- [ ] Link it from `Footer.tsx` and near the sign-in buttons.
+
+**Done when:** `/privacy` loads directly, the footer links to it, and every data item listed matches the schema.
+
+### L15. Terms of service
+
+**Steps**
+
+- [ ] Create `dashboard/src/pages/TermsPage.tsx` at `/terms` using `LegalLayout`, with a "Last updated" date.
+- [ ] Cover acceptable use, the site owner's duty to inform their visitors and get any consent their law requires, and a ban on sending personal data in goals or URLs.
+- [ ] Say the hosted service is free, provided as is, and may change or stop. Reference the MIT license for the code.
+- [ ] Set governing law as India with courts in Pune, Maharashtra.
+- [ ] Link it from `Footer.tsx` and near the sign-in buttons.
+
+**Done when:** `/terms` loads directly and the footer links to it.
+
+### L16. MaxMind attribution
+
+**Steps**
+
+- [ ] Add "This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com." to `Footer.tsx` and under the map in `LocationSection.tsx`.
+
+**Done when:** The attribution shows on the landing page, the Audience page, and shared dashboards.
+
+### L17. Cookie consent and owner guidance
+
+**Approach:** No consent banner on the dashboard. Its only cookie is the login cookie, and theme and sidebar state are preferences the user sets. The harder question sits with site owners, because the tracker's `sessionStorage` ID and hashed visitor ID may need consent or disclosure under EU ePrivacy rules.
+
+**Steps**
+
+- [ ] Store the sidebar state in `localStorage` instead of the `sidebar_state` cookie in `dashboard/src/components/ui/sidebar.tsx`.
+- [ ] Write the theme to `localStorage` only after the user toggles it in `dashboard/src/hooks/useDarkMode.ts`.
+- [ ] Add a "Consent and your visitors" section to `public/docs.md` explaining what is stored and that owners with EU or UK visitors should check their own obligations.
+- [ ] Add an opt-in mode to `public/analytics.js`, `data-manual-start`, with `window.telemetry.start()`, so owners can wait for consent before anything is stored or sent.
+
+**Done when:** A signed-out visit sets no cookies and writes nothing to storage. Tracker tests show manual-start mode stores and sends nothing until `start()`.
+
+---
+
+## Content
+
+### L18. Broken documentation link
+
+**Problem:** The footer links to `/docs`, which was removed in commit `ac0b94a`.
+
+**Steps**
+
+- [ ] Point the footer link at `${VITE_API_URL}/docs.md`, the maintained integration guide.
+- [ ] Update `public/docs.md` to say "Sites" and link to `/sites` instead of "Settings".
+- [ ] Update the README's "Register a new site under Settings" line.
+
+**Done when:** Every link on the landing page resolves, checked by a test over the footer's links.
+
+### L19. FAQ and landing copy
+
+**Steps**
+
+- [ ] Replace the "installation guides for popular platforms" claim in `FAQSection.tsx` with a link to the integration guide.
+- [ ] Reword the home meta description in `Home.tsx`, which says "without ... personal data" while the README says to treat the data as personal.
+
+**Done when:** Landing copy matches what the product does.
+
+---
+
+## Performance
+
+### L20. Fonts
+
+**Problem:** Both Geist stylesheet URLs in `dashboard/index.html` return 404 and block rendering.
+
+**Steps**
+
+- [ ] Remove both `<link>` tags.
+- [ ] Self-host the Geist and Geist Mono variable `woff2` files in `dashboard/src/assets/fonts/`, with their OFL license file.
+- [ ] Subset them to Latin so the pair stays under the 100 KB font budget.
+- [ ] Declare `@font-face` with `font-display: swap` in `index.css` and preload the sans file.
+
+**Done when:** The network panel shows both fonts loading with 200 from the site's own origin, and total font transfer is under 100 KB.
+
+### L21. Page load speed
+
+**Baseline:** Mobile LCP 3.7s (median of 3 Lighthouse runs), CLS 0, 419 KiB total, 401 KiB of JavaScript.
+
+**Depends on:** L20.
+
+**Steps**
+
+- [ ] Lazy-load the dashboard, sites, shared, and legal routes in `routes.tsx` with React Router's `lazy`, keeping `Home` eager.
+- [ ] Add a `HydrateFallback` so direct visits to lazy routes show a loading state.
+- [ ] Update `routes.test.tsx` for lazy routes.
+- [ ] Remove the opacity fade from the hero text so it paints at once.
+- [ ] Re-measure. If mobile LCP is still above 2.5s, prerender the landing page to static HTML at build time.
+
+**Done when:** Mobile LCP is under 2.5s as the median of 3 runs on the deployed site, CLS stays under 0.1, and landing page JavaScript is under 300 KB compressed.
+
+---
+
+## Accessibility
+
+### L22. Color contrast
+
+**Steps**
+
+- [ ] Lighten dark mode `--muted-foreground` and darken light mode `--primary` in `index.css` until text reaches 4.5:1.
+- [ ] Add success and warning text tokens and use them in place of `text-green-500`, `text-red-500`, and `text-amber-600` in `StatCard.tsx`, `PerformanceSection.tsx`, `HeroSection.tsx`, `HowItWorksSection.tsx`, `SetupWarning.tsx`, and `FunnelSection.tsx`.
+- [ ] Stop using `text-muted-foreground/60` for readable text such as table headers.
+- [ ] Underline inline links such as "Contact us" in `FAQSection.tsx`.
+
+**Done when:** axe reports no contrast violations in light and dark mode on the landing page, every dashboard page, `/sites`, and a shared dashboard.
+
+### L23. Labels, names, and keyboard access
+
+**Steps**
+
+- [ ] Give `InfoTooltip` an accessible name and make it open on tap for touch users.
+- [ ] Label the funnel remove buttons and step inputs.
+- [ ] Label the read-only embed and share URL inputs, the domain input, and the rename input.
+- [ ] Connect labels to the date inputs and filter selects in `FiltersBar.tsx`.
+- [ ] Add `aria-pressed` to the period buttons and `aria-expanded` to the mobile menu, filters, and custom range toggles.
+- [ ] Close the mobile menu on Escape and return focus to its button.
+- [ ] Make scrollable code and table regions focusable with a label.
+- [ ] Turn the comparison in `ComparisonRow.tsx` into a real table with text alternatives for the check and cross icons.
+- [ ] Move `Navigation` and `Footer` outside `<main>` in `Home.tsx`, and point the skip link at the main content.
+- [ ] Mark decorative logo images next to the "Telemetry" text with `alt=""`.
+
+**Done when:** axe reports no violations on the same set of pages, and a keyboard-only pass reaches every control.
+
+---
+
+## Mobile
+
+### L24. Mobile layout and tap targets
+
+**Steps**
+
+- [ ] Truncate long labels in `SimpleTable.tsx` with the full value in a `title`, so the value column stays visible.
+- [ ] Wrap the code sample in `HowItWorksSection.tsx` with `break-all`.
+- [ ] Stack share link rows on small screens in `ShareLinksDialog.tsx`.
+- [ ] Reduce horizontal padding in the comparison table on mobile.
+- [ ] Raise mobile tap targets to about 44px for the menu button, sidebar trigger, toolbar controls, domain remove buttons, "View all", and footer links.
+
+**Done when:** At 375px wide, no page scrolls sideways, table values are visible, and primary controls are at least 44px tall.
+
+---
+
+## SEO
+
+### L25. Sitemap and robots.txt
+
+**Steps**
+
+- [ ] List `https://usetelemetry.vercel.app/`, `/privacy`, and `/terms` in `dashboard/public/sitemap.xml`.
+- [ ] Rewrite `robots.txt` to allow `/`, disallow `/backend/`, and reference the sitemap. Leave `/dashboard`, `/sites`, and `/shared` crawlable so crawlers can see their `noindex`.
+- [ ] Add an `X-Robots-Tag: noindex` header for `/dashboard`, `/sites`, and `/shared` in `vercel.json`.
+
+**Done when:** Both files reference only live URLs on the production host.
+
+### L26. Social share image
+
+**Steps**
+
+- [ ] Use absolute URLs for `og:image` and `twitter:image` in `dashboard/index.html`, and add `og:url`, `og:image:width`, `og:image:height`, `og:image:alt`, and a static canonical link.
+- [ ] Make `SEO.tsx` reuse that static canonical link.
+- [ ] Regenerate the image at 1200x630 after L20 and L22, since the current one shows fallback fonts.
+
+**Done when:** The raw HTML contains an absolute image URL and a link preview tool renders the image.
+
+### L27. Favicon and app icons
+
+**Steps**
+
+- [ ] Generate `favicon.ico` (16, 32, 48) and a 180x180 `apple-touch-icon.png` with a solid background from `favicon.svg`.
+- [ ] Add `site.webmanifest` with 192 and 512 icons.
+
+**Done when:** Each icon URL returns an image content type in production.
+
+### L28. Structured data
+
+**Steps**
+
+- [ ] Remove the wrong `softwareVersion` and correct `operatingSystem` in `Home.tsx`.
+- [ ] Use a PNG logo for `Organization`.
+- [ ] Move the JSON-LD into `dashboard/index.html` so crawlers see it without running JavaScript.
+- [ ] Don't add ratings. Google's software rich result needs real reviews, which don't exist yet.
+
+**Done when:** The markup passes the Schema.org validator.
+
+---
+
+## Analytics
+
+### L29. Landing page analytics
+
+**Approach:** Measure the landing page with Telemetry itself. This adds no vendor and shows the product working.
+
+**Trade-off:** The tracker stores a session ID in `sessionStorage` and loads web-vitals from jsDelivr. With EU visitors, that is a gray area for consent. If you'd rather avoid it entirely, skip this item.
+
+**Steps**
+
+- [ ] Add a `data-paths` allowlist to `public/analytics.js`, so the tracker sends nothing on paths outside it. This keeps client-side navigation into `/dashboard` untracked.
+- [ ] Add optional `VITE_TELEMETRY_TENANT_ID` and `VITE_TELEMETRY_API_KEY` env vars. Load the tracker only in production when both are set.
+- [ ] **Needs Atharv:** Create a site for the landing page, allow `https://usetelemetry.vercel.app`, and set both vars in Vercel.
+- [ ] Disclose this in the privacy policy and allow the needed origins in the CSP.
+
+**Done when:** A visit to `/?utm_source=test` shows up with that UTM source, and navigating to `/dashboard` sends no events.
+
+---
+
+## Cleanup and verification
+
+### C01. Remove dead code and unused packages
+
+**Steps**
+
+- [ ] Delete `dashboard/src/components/Docs/`, `DocsContent.tsx`, `DocsNavigation.tsx`, `OnPageNavigation.tsx`, `CodeBlock.tsx`, and `dashboard/src/hooks/useScrollSpy.ts`.
+- [ ] Delete `dashboard/src/components/ui/form.tsx`.
+- [ ] Uninstall unused dashboard packages: `recharts`, `react-hook-form`, `@hookform/resolvers`, `zod`, `@visx/geo`, `@visx/gradient`, `@visx/zoom`, `d3-geo`, `topojson-client`, `@types/geojson`, and `react-use-measure`. Confirm each is unused before removing it.
+- [ ] Uninstall `chalk` from the API.
+
+**Done when:** Both builds pass after removal.
+
+### C02. Final launch re-audit
+
+**Steps**
+
+- [ ] Run lint, typecheck, tests, and builds in both folders.
+- [ ] Deploy the API and dashboard, applying the L07 migration first.
+- [ ] Sign in on production and run through creating a site, receiving an event, sharing, exporting, and deleting.
+- [ ] Re-run Lighthouse on mobile and desktop and axe in both themes.
+- [ ] Add a changelog entry to `PROJECT_DETAILS.md`.
+
+**Done when:** Every row in the tracker is ticked or has a written reason for being deferred.
