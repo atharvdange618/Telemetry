@@ -38,8 +38,9 @@ model Tenant {
   domains   String[]
   createdAt DateTime @default(now())
 
-  users  TenantUser[]
-  events Event[]
+  users      TenantUser[]
+  events     Event[]
+  shareLinks ShareLink[]
 }
 
 model TenantUser {
@@ -134,7 +135,8 @@ model ShareLink {
   createdBy String
   createdAt DateTime @default(now())
 
-  user User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([token])
   @@index([tenantId])

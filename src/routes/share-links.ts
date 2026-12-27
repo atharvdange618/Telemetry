@@ -186,10 +186,13 @@ export async function shareLinksRoutes(app: FastifyInstance) {
         where: { id: shareLink.tenantId },
         select: { name: true },
       });
+      if (!tenant) {
+        return reply.code(404).send({ message: "Share link not found" });
+      }
 
       return {
         id: shareLink.id,
-        label: shareLink.label || tenant?.name || "Dashboard",
+        label: shareLink.label || tenant.name || "Dashboard",
         config,
         createdAt: shareLink.createdAt,
       };

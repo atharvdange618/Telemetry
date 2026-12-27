@@ -190,6 +190,24 @@ describe("share links", () => {
       expect(response.statusCode).toBe(200);
       expect(response.json().config).toEqual({ period: "24h", segments: { os: "Linux" } });
     });
+
+    it("returns 404 when the site no longer exists", async () => {
+      saveLink({ period: "7d" });
+      vi.mocked(prisma.tenant.findUnique).mockResolvedValueOnce(null);
+
+      const response = await app.inject("/api/shared/share-token");
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it("falls back to the site name for an unlabeled link", async () => {
+      const link = saveLink({ period: "7d" });
+      vi.mocked(prisma.shareLink.findUnique).mockResolvedValueOnce({ ...link, label: null });
+
+      const response = await app.inject("/api/shared/share-token");
+
+      expect(response.json().label).toBe("Site A");
+    });
   });
 
   describe("creation", () => {

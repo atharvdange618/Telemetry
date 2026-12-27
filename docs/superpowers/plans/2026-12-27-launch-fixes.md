@@ -31,7 +31,7 @@
 | [x] | L04 | Request limits and input caps | Security | 45 min |
 | [x] | L05 | Share link scope | Security | 30 min |
 | [x] | L06 | CSV formula injection | Security | 15 min |
-| [ ] | L07 | Orphaned share links | Security | 20 min |
+| [x] | L07 | Orphaned share links | Security | 20 min |
 | [ ] | L08 | Database role | Security | 30 min |
 | [ ] | L09 | Security headers | Security | 45 min |
 | [ ] | L10 | Error monitoring | Reliability | 60 min |
@@ -204,11 +204,13 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Steps**
 
-- [ ] Add a `tenant` relation with `onDelete: Cascade` in `prisma/schema.prisma`.
-- [ ] Write a migration that deletes existing orphaned rows first, then adds the foreign key.
-- [ ] Return 404 from `/api/shared/:token` if the tenant is missing, as a guard.
+- [x] Add a `tenant` relation with `onDelete: Cascade` in `prisma/schema.prisma`.
+- [x] Write a migration that deletes existing orphaned rows first, then adds the foreign key.
+- [x] Return 404 from `/api/shared/:token` if the tenant is missing, as a guard.
 
 **Done when:** The migration applies cleanly to a local database, and deleting a site removes its share links.
+
+**Local verification:** The API typecheck and all 140 API tests passed. On disposable Postgres 17, `20261227190000_cascade_share_link_tenant_delete` removed an orphaned link and kept the valid ones. Deleting a site then removed only that site's links. `prisma migrate diff` found no difference from the schema. Production needs this migration during rollout.
 
 ### L08. Database role
 
