@@ -6,7 +6,7 @@ Cookieless web analytics. Events go to your Telemetry server and live in its Pos
 
 ### 1. Add the script
 
-Put this in your HTML `<head>`:
+Put this in the HTML `<head>` of each public page you want to measure:
 
 ```html
 <script
@@ -27,6 +27,16 @@ On the [Settings](/settings) page, add every origin the script runs on. Telemetr
 - For local testing, type the scheme and port: `http://localhost:3000`. A bare `localhost:3000` gets saved as `https://localhost:3000` and won't match.
 
 If events are rejected, the script logs the reason to the browser console once, for example `Telemetry: http://localhost:3000 isn't an allowed domain for this site.`
+
+### Keep internal pages out of analytics
+
+Allowed Domains controls which origins can send events. It applies to every path on an allowed origin. Load the snippet only on public pages, and keep it out of global layouts shared with signed-in screens, admin tools, or routes such as `/channels`.
+
+For an SPA, keep the script and any manual `pageview()` calls in the public section. Use full page navigations between the public site and the private app, or host them on separate origins and allow only the public origin. The script adds listeners that stay active until the document unloads, so skipping a manual pageview or removing the script tag after navigation can still leave tracking active.
+
+A tracked page can report the full URL of the page the visitor came from as its referrer. Set the `Referrer-Policy: strict-origin` response header on internal pages to send only the origin when visitors follow links from those pages. If the public site links into an app on a different hostname, use a generic entry URL such as `/login` in those links, since the script records outbound destinations.
+
+To check the change, filter for `/api/track` in browser DevTools. Visit a public page, then open an internal page directly and by navigating from the public page. The public page should send a pageview. Internal pages should produce no events, including after scrolling or leaving them. These changes affect future events. Existing report rows remain stored.
 
 ### What the script tracks on its own
 
@@ -73,7 +83,7 @@ export function TelemetryPageviews() {
 }
 ```
 
-Render `<TelemetryPageviews />` once in your root `layout.tsx`, and load the script there with `next/script`:
+Render `<TelemetryPageviews />` once in the layout for the pages you track, and load the script there with `next/script`. If your app has private routes, follow the [public and private navigation guidance](#keep-internal-pages-out-of-analytics).
 
 ```tsx
 import Script from "next/script";

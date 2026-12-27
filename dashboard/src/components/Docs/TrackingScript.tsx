@@ -40,6 +40,28 @@ const TrackingScript = () => {
         </div>
 
         <h3 className="text-xl font-semibold text-foreground mt-8 mb-3">
+          Keep internal pages out of analytics
+        </h3>
+        <p className="text-muted-foreground mb-4">
+          Allowed Domains applies to every path on an origin. Load the snippet
+          on public pages only. Keep it out of layouts shared with signed-in
+          screens, admin tools, and internal routes such as <code>/channels</code>.
+        </p>
+        <p className="text-muted-foreground mb-4">
+          If you use an SPA, keep manual pageviews in the public section and use
+          full page navigations between the public site and the private app.
+          You can also serve the app from a separate origin and allow only the
+          public origin. The tracker keeps listening until the document unloads.
+        </p>
+        <p className="text-muted-foreground mb-4">
+          Set <code>Referrer-Policy: strict-origin</code> on internal page
+          responses to keep private paths out of referrers when visitors follow
+          links to public pages. Check browser DevTools for <code>/api/track</code>{" "}
+          requests on both direct visits to internal pages and navigation from
+          the public site. Existing report rows remain stored.
+        </p>
+
+        <h3 className="text-xl font-semibold text-foreground mt-8 mb-3">
           What Gets Tracked
         </h3>
         <p className="text-muted-foreground mb-4">
@@ -70,8 +92,8 @@ const TrackingScript = () => {
         </h3>
         <p className="text-muted-foreground mb-4">
           The script automatically tracks the initial page load. For SPAs
-          (React, Vue, etc.), you must manually trigger a pageview event on each
-          route change.
+          (React, Vue, etc.), trigger a pageview after navigating between pages
+          you want to track.
         </p>
         <p className="text-muted-foreground mb-4">
           Use the <code>window.telemetry.pageview()</code> function after a
@@ -79,17 +101,18 @@ const TrackingScript = () => {
         </p>
         <CodeBlock
           code={`// Example for a React application using React Router
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
 function usePageViews() {
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const lastPath = useRef(pathname);
 
   useEffect(() => {
-    if (window.telemetry && typeof window.telemetry.pageview === 'function') {
-      window.telemetry.pageview();
-    }
-  }, [location.pathname]);
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    window.telemetry?.pageview();
+  }, [pathname]);
 }`}
         />
 
