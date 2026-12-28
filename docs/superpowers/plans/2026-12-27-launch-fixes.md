@@ -35,8 +35,8 @@
 | [x] | L08 | Database role | Security | 30 min |
 | [x] | L09 | Security headers | Security | 45 min |
 | [x] | L10 | Error monitoring | Reliability | 60 min |
-| [ ] | L11 | Custom 404 and error page | Reliability | 30 min |
-| [ ] | L12 | Forms | Product | 45 min |
+| [x] | L11 | Custom 404 and error page | Reliability | 30 min |
+| [x] | L12 | Forms | Product | 45 min |
 | [ ] | L13 | Destructive actions | Product | 20 min |
 | [ ] | L14 | Privacy policy | Legal | 40 min |
 | [ ] | L15 | Terms of service | Legal | 25 min |
@@ -295,7 +295,9 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Done when:** Route tests cover the 404 page and the error page, and an unknown production URL returns HTTP 404.
 
-**Local verification:** The dashboard build passed with 88 tests, and lint reported three existing warnings. In a browser against the production build, the not found page, the error page, and the loading state rendered in light and dark themes and at 375px. The homepage links and reload button worked. The production 404 status is still to be checked after deploy.
+**Local verification:** The dashboard build passed with 88 tests, and lint reported three existing warnings. In a browser against the production build, the not found page, the error page, and the loading state rendered in light and dark themes and at 375px. The homepage links and reload button worked.
+
+**Production rollout:** Vercel deployed the dashboard. An unknown URL returns 404, known routes return 200, and `/sites/` redirects to `/sites` with 308.
 
 ---
 
@@ -307,16 +309,20 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Steps**
 
-- [ ] Add visible labels and inline, field-linked errors to the create-site form in `SitesPage.tsx`.
-- [ ] Check the 3 to 100 character name rule on the client for create and rename.
-- [ ] Show a success toast after create, rename, domain changes, and delete.
-- [ ] Surface the server's validation message for 400 responses.
-- [ ] Cap the share label at 100 characters in `ShareButton.tsx` and ignore Enter while a request is pending.
-- [ ] Limit `FunnelSection.tsx` to 10 steps and explain why Analyze is disabled.
-- [ ] Handle clipboard failures in every copy button with an error toast.
-- [ ] Show an error state in `ShareLinksDialog.tsx` when the list fails to load, instead of "No share links yet."
+- [x] Add visible labels and inline, field-linked errors to the create-site form and each site card's add-domain field in `SitesPage.tsx`.
+- [x] Check the 3 to 100 character name rule on the client for create and rename.
+- [x] Show a success toast after create, rename, domain changes, and delete.
+- [x] Surface the server's validation message for 400 responses, and its reason for 409 limit responses, through `apiError` in `dashboard/src/lib/api.ts`.
+- [x] Cap the share label at 100 characters in `ShareButton.tsx` and ignore Enter while a request is pending.
+- [x] Limit `FunnelSection.tsx` to 10 steps and explain why Analyze is disabled.
+- [x] Handle clipboard failures in every copy button with an error toast.
+- [x] Show an error state in `ShareLinksDialog.tsx` when the list fails to load, instead of "No share links yet."
 
 **Done when:** `SitesPage.test.tsx` covers validation, loading, success, and failure. A manual run against the local backend creates, renames, and deletes a site.
+
+**Note:** `normalizeOrigin` now rejects hosts with invalid characters. Browsers percent-encode spaces in a host, so the old check let `not a domain` through to the server.
+
+**Local verification:** The dashboard typecheck passed with 129 tests, and lint reported three existing warnings. In a browser against the local API and a disposable database, empty and short names and an invalid domain showed inline errors, and creating, renaming, and deleting a site each showed a success toast. The add-domain field rejected an invalid domain inline and saved a valid one. A share link was created and copied, and the funnel stopped at 10 steps and explained the disabled Analyze button. Only the dashboard changed, so pushing to `main` deploys it.
 
 ### L13. Destructive actions
 

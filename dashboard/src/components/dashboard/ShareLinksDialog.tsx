@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { API_URL } from "@/lib/api";
+import { API_URL, apiError, errorMessage } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 import { getShareUrl } from "@/lib/share-links";
 import {
   Dialog,
@@ -31,7 +32,7 @@ const fetchAPI = async (url: string, options?: RequestInit) => {
   if (options?.body && !headers["Content-Type"])
     headers["Content-Type"] = "application/json";
   const res = await fetch(url, { ...options, credentials: "include", headers });
-  if (!res.ok) throw new Error("An error occurred");
+  if (!res.ok) throw await apiError(res);
   if (res.status === 204) return null;
   return res.json();
 };
@@ -45,11 +46,13 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery<ShareLinksResponse>({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery<ShareLinksResponse>({
     queryKey: ["shareLinks", tenantId],
     queryFn: () =>
       fetchAPI(`${API_URL}/api/share-links?tenantId=${tenantId}`),
     enabled: open,
+    // The dialog shows its own error state.
+    meta: { silentError: true },
   });
 
   const deleteMutation = useMutation({
@@ -59,13 +62,13 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
       queryClient.invalidateQueries({ queryKey: ["shareLinks", tenantId] });
       toast.success("Share link deleted");
     },
-    onError: () => {
-      toast.error("Failed to delete share link");
+    onError: (error) => {
+      toast.error(errorMessage(error, "Failed to delete share link"));
     },
   });
 
   const handleCopy = async (link: ShareLink) => {
-    await navigator.clipboard.writeText(getShareUrl(link.token));
+    if (!(await copyText(getShareUrl(link.token)))) return;
     setCopiedId(link.id);
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -106,6 +109,13 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
 
         {isLoading ? (
           <p className="text-sm text-muted-foreground py-4">Loading...</p>
+        ) : isError && !data ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <p className="text-sm text-destructive">Couldn't load share links.</p>
+            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+              {isFetching ? "Retrying..." : "Try again"}
+            </Button>
+          </div>
         ) : !data?.shareLinks?.length ? (
           <p className="text-sm text-muted-foreground py-4">
             No share links yet. Create one from the dashboard.

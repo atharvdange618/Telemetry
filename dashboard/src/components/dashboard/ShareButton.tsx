@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { API_URL } from "@/lib/api";
+import { API_URL, apiError, errorMessage } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 import { SEGMENT_KEYS } from "@/lib/dashboard-params";
 import { formatSharePeriod, getShareUrl } from "@/lib/share-links";
 import {
@@ -26,7 +27,7 @@ const fetchAPI = async (url: string, options?: RequestInit) => {
   if (options?.body && !headers["Content-Type"])
     headers["Content-Type"] = "application/json";
   const res = await fetch(url, { ...options, credentials: "include", headers });
-  if (!res.ok) throw new Error("An error occurred");
+  if (!res.ok) throw await apiError(res);
   return res.json();
 };
 
@@ -58,8 +59,8 @@ export function ShareButton({
       setCreatedLink(data.shareLink);
       toast.success("Share link created");
     },
-    onError: () => {
-      toast.error("Failed to create share link");
+    onError: (error) => {
+      toast.error(errorMessage(error, "Failed to create share link"));
     },
   });
 
@@ -72,12 +73,13 @@ export function ShareButton({
 
   const handleCopy = async () => {
     if (!createdLink) return;
-    await navigator.clipboard.writeText(getShareUrl(createdLink.token));
+    if (!(await copyText(getShareUrl(createdLink.token)))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleCreate = () => {
+    if (createMutation.isPending) return;
     const config: ShareLinkConfig = {};
     config.period = period;
 
@@ -144,6 +146,7 @@ export function ShareButton({
           <div className="space-y-4">
             <Input
               placeholder="Label (optional)"
+              maxLength={100}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               onKeyDown={(e) => {

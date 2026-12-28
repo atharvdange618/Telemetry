@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { copyText } from "@/lib/clipboard";
 
 export function CodeBlock({ code }: { code: string }) {
   const [hasCopied, setHasCopied] = useState(false);
 
-  const onCopy = () => {
-    navigator.clipboard.writeText(code);
+  const onCopy = async () => {
+    if (!(await copyText(code))) return;
     setHasCopied(true);
     setTimeout(() => setHasCopied(false), 2000);
   };

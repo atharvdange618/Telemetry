@@ -16,8 +16,11 @@ export function normalizeOrigin(input: string): string | null {
     ? value
     : `https://${value}`;
   try {
-    const { origin } = new URL(withScheme);
-    return origin === "null" ? null : origin;
+    const { origin, protocol, hostname } = new URL(withScheme);
+    if (protocol !== "http:" && protocol !== "https:") return null;
+    // Browsers percent-encode bad host characters instead of rejecting them.
+    const validHost = hostname.startsWith("[") || /^[a-z0-9_-]+(\.[a-z0-9_-]+)*\.?$/i.test(hostname);
+    return validHost ? origin : null;
   } catch {
     return null;
   }

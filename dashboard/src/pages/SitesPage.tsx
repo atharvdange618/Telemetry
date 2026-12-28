@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { API_URL } from "@/lib/api";
+import { API_URL, apiError, errorMessage } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
+import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
@@ -44,10 +46,31 @@ const fetchAPI = async (url: string, options?: RequestInit) => {
     credentials: "include",
     headers,
   });
-  if (!res.ok) throw new Error("An error occurred");
+  if (!res.ok) throw await apiError(res);
   if (res.status === 204) return null;
   return res.json();
 };
+
+const MIN_NAME = 3;
+const MAX_NAME = 100;
+const MAX_DOMAINS = 20;
+
+function nameError(value: string): string | null {
+  const length = value.trim().length;
+  if (length === 0) return "Enter a site name.";
+  if (length < MIN_NAME) return `Use at least ${MIN_NAME} characters.`;
+  if (length > MAX_NAME) return `Use ${MAX_NAME} characters or fewer.`;
+  return null;
+}
+
+function FieldError({ id, message }: { id: string; message: string | null }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-sm text-destructive break-words">
+      {message}
+    </p>
+  );
+}
 
 const SitesPage = () => {
   const queryClient = useQueryClient();
@@ -58,6 +81,12 @@ const SitesPage = () => {
   const [editingName, setEditingName] = useState("");
   const [newDomain, setNewDomain] = useState("");
   const [copiedTenantId, setCopiedTenantId] = useState<string | null>(null);
+  const [createErrors, setCreateErrors] = useState<{ name: string | null; domains: string | null }>({
+    name: null,
+    domains: null,
+  });
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [domainError, setDomainError] = useState<string | null>(null);
 
   const { data: tenantsData, isLoading, isFetching, isError, refetch } = useTenants();
 
@@ -71,8 +100,9 @@ const SitesPage = () => {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
       setNewSiteName("");
       setNewSiteDomains("");
+      toast.success("Site created");
     },
-    onError: () => toast.error("Couldn't create the site. Try again."),
+    onError: (error) => toast.error(errorMessage(error, "Couldn't create the site. Try again.")),
   });
 
   const updateTenant = useMutation({
@@ -88,8 +118,10 @@ const SitesPage = () => {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
       setEditingTenantId(null);
       setNewDomain("");
+      setDomainError(null);
+      toast.success("Domains updated");
     },
-    onError: () => toast.error("Couldn't update domains. Try again."),
+    onError: (error) => toast.error(errorMessage(error, "Couldn't update domains. Try again.")),
   });
 
   const renameTenant = useMutation({
@@ -107,8 +139,9 @@ const SitesPage = () => {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
       setEditingNameId(null);
       setEditingName("");
+      toast.success("Site renamed");
     },
-    onError: () => toast.error("Couldn't rename the site. Try again."),
+    onError: (error) => toast.error(errorMessage(error, "Couldn't rename the site. Try again.")),
   });
 
   const deleteTenant = useMutation({
@@ -118,43 +151,75 @@ const SitesPage = () => {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      toast.success("Site deleted");
     },
-    onError: () => toast.error("Couldn't delete the site. Try again."),
+    onError: (error) => toast.error(errorMessage(error, "Couldn't delete the site. Try again.")),
   });
 
   const handleCreateSite = (e: FormEvent) => {
     e.preventDefault();
-    if (newSiteName.trim()) {
-      const inputs = newSiteDomains
-        .split(",")
-        .map((d) => d.trim())
-        .filter(Boolean);
-      const origins = inputs.map(normalizeOrigin);
-      const invalid = inputs.filter((_, i) => origins[i] === null);
-      if (invalid.length > 0) {
-        toast.error(`Not a valid domain: ${invalid.join(", ")}`);
-        return;
-      }
-      const domains = [
-        ...new Set(origins.filter((o): o is string => o !== null)),
-      ];
-      createTenant.mutate({ name: newSiteName.trim(), domains });
+    if (createTenant.isPending) return;
+    const inputs = newSiteDomains
+      .split(",")
+      .map((d) => d.trim())
+      .filter(Boolean);
+    const origins = inputs.map(normalizeOrigin);
+    const invalid = inputs.filter((_, i) => origins[i] === null);
+    const domains = [
+      ...new Set(origins.filter((o): o is string => o !== null)),
+    ];
+    const errors = {
+      name: nameError(newSiteName),
+      domains: invalid.length > 0
+        ? `Not a valid domain: ${invalid.join(", ")}`
+        : domains.length > MAX_DOMAINS
+          ? `Add ${MAX_DOMAINS} domains or fewer.`
+          : null,
+    };
+    setCreateErrors(errors);
+    if (errors.name || errors.domains) {
+      document.getElementById(errors.name ? "new-site-name" : "new-site-domains")?.focus();
+      return;
     }
+    createTenant.mutate({ name: newSiteName.trim(), domains });
   };
 
-  const handleAddDomain = (tenant: Tenant) => {
-    const input = newDomain.trim();
-    if (!input) return;
+  const closeRename = () => {
+    setEditingNameId(null);
+    setEditingName("");
+    setRenameError(null);
+  };
+
+  const handleRename = (id: string) => {
+    if (renameTenant.isPending) return;
+    const error = nameError(editingName);
+    setRenameError(error);
+    if (!error) renameTenant.mutate({ id, name: editingName.trim() });
+  };
+
+  const handleAddDomain = (e: FormEvent, tenant: Tenant) => {
+    e.preventDefault();
+    if (updateTenant.isPending) return;
+    // One draft is shared by every card, so only read it on the card it belongs to.
+    const input = editingTenantId === tenant.id ? newDomain.trim() : "";
     const origin = normalizeOrigin(input);
-    if (!origin) {
-      toast.error(`Not a valid domain: ${input}`);
+    const error = !input
+      ? "Enter a domain."
+      : !origin
+        ? `Not a valid domain: ${input}`
+        : tenant.domains.includes(origin)
+          ? `${origin} is already added.`
+          : tenant.domains.length >= MAX_DOMAINS
+            ? `A site can have up to ${MAX_DOMAINS} domains.`
+            : null;
+    if (error || !origin) {
+      if (editingTenantId !== tenant.id) setNewDomain("");
+      setEditingTenantId(tenant.id);
+      setDomainError(error);
+      document.getElementById(`add-domain-${tenant.id}`)?.focus();
       return;
     }
-    if (tenant.domains.includes(origin)) {
-      toast(`${origin} is already added`);
-      setNewDomain("");
-      return;
-    }
+    setDomainError(null);
     // The input clears in onSuccess, so a failed save keeps what was typed.
     updateTenant.mutate({ id: tenant.id, domains: [...tenant.domains, origin] });
   };
@@ -170,7 +235,7 @@ const SitesPage = () => {
   };
 
   const handleCopyScript = async (tenant: Tenant) => {
-    await navigator.clipboard.writeText(getEmbedScript(tenant));
+    if (!(await copyText(getEmbedScript(tenant)))) return;
     setCopiedTenantId(tenant.id);
     setTimeout(() => setCopiedTenantId(null), 2000);
   };
@@ -190,17 +255,49 @@ const SitesPage = () => {
           <CardDescription>Add a new website to your account.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleCreateSite} className="space-y-4">
-            <Input
-              placeholder="My Awesome Blog"
-              value={newSiteName}
-              onChange={(e) => setNewSiteName(e.target.value)}
-            />
-            <Input
-              placeholder="Allowed domains, comma-separated (e.g. example.com)"
-              value={newSiteDomains}
-              onChange={(e) => setNewSiteDomains(e.target.value)}
-            />
+          <form onSubmit={handleCreateSite} noValidate className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-site-name">Site name</Label>
+              <Input
+                id="new-site-name"
+                placeholder="My Awesome Blog"
+                value={newSiteName}
+                aria-invalid={createErrors.name !== null}
+                aria-describedby={createErrors.name ? "new-site-name-error" : "new-site-name-hint"}
+                onChange={(e) => {
+                  setNewSiteName(e.target.value);
+                  if (createErrors.name) setCreateErrors({ ...createErrors, name: nameError(e.target.value) });
+                }}
+              />
+              {createErrors.name ? (
+                <FieldError id="new-site-name-error" message={createErrors.name} />
+              ) : (
+                <p id="new-site-name-hint" className="text-sm text-muted-foreground">
+                  {MIN_NAME} to {MAX_NAME} characters.
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-site-domains">Allowed domains</Label>
+              <Input
+                id="new-site-domains"
+                placeholder="example.com, blog.example.com"
+                value={newSiteDomains}
+                aria-invalid={createErrors.domains !== null}
+                aria-describedby={createErrors.domains ? "new-site-domains-error" : "new-site-domains-hint"}
+                onChange={(e) => {
+                  setNewSiteDomains(e.target.value);
+                  if (createErrors.domains) setCreateErrors({ ...createErrors, domains: null });
+                }}
+              />
+              {createErrors.domains ? (
+                <FieldError id="new-site-domains-error" message={createErrors.domains} />
+              ) : (
+                <p id="new-site-domains-hint" className="text-sm text-muted-foreground">
+                  Optional. Separate several with commas.
+                </p>
+              )}
+            </div>
             <Button type="submit" disabled={createTenant.isPending}>
               {createTenant.isPending ? "Creating..." : "Create"}
             </Button>
@@ -222,52 +319,39 @@ const SitesPage = () => {
             <Card key={tenant.id}>
               <CardHeader>
                 {editingNameId === tenant.id ? (
-                  <div className="flex items-center gap-2">
-                    <Input
-                      value={editingName}
-                      onChange={(e) => setEditingName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          if (editingName.trim()) {
-                            renameTenant.mutate({
-                              id: tenant.id,
-                              name: editingName.trim(),
-                            });
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        aria-label="Site name"
+                        aria-invalid={renameError !== null}
+                        aria-describedby={renameError ? "rename-site-error" : undefined}
+                        value={editingName}
+                        onChange={(e) => {
+                          setEditingName(e.target.value);
+                          if (renameError) setRenameError(nameError(e.target.value));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleRename(tenant.id);
                           }
-                        }
-                        if (e.key === "Escape") {
-                          setEditingNameId(null);
-                          setEditingName("");
-                        }
-                      }}
-                      autoFocus
-                      className="text-lg font-bold"
-                    />
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        if (editingName.trim()) {
-                          renameTenant.mutate({
-                            id: tenant.id,
-                            name: editingName.trim(),
-                          });
-                        }
-                      }}
-                      disabled={renameTenant.isPending || !editingName.trim()}
-                    >
-                      Save
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setEditingNameId(null);
-                        setEditingName("");
-                      }}
-                    >
-                      Cancel
-                    </Button>
+                          if (e.key === "Escape") closeRename();
+                        }}
+                        autoFocus
+                        className="text-lg font-bold"
+                      />
+                      <Button
+                        size="sm"
+                        onClick={() => handleRename(tenant.id)}
+                        disabled={renameTenant.isPending}
+                      >
+                        {renameTenant.isPending ? "Saving..." : "Save"}
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={closeRename}>
+                        Cancel
+                      </Button>
+                    </div>
+                    <FieldError id="rename-site-error" message={renameError} />
                   </div>
                 ) : (
                   <div className="flex items-center gap-1">
@@ -280,6 +364,7 @@ const SitesPage = () => {
                       onClick={() => {
                         setEditingNameId(tenant.id);
                         setEditingName(tenant.name);
+                        setRenameError(null);
                       }}
                     >
                       <Pencil className="h-4 w-4" />
@@ -337,30 +422,32 @@ const SitesPage = () => {
                     </Badge>
                   ))}
                 </div>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="example.com"
-                    value={editingTenantId === tenant.id ? newDomain : ""}
-                    onChange={(e) => {
-                      setEditingTenantId(tenant.id);
-                      setNewDomain(e.target.value);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleAddDomain(tenant);
+                <form onSubmit={(e) => handleAddDomain(e, tenant)} noValidate className="space-y-2">
+                  <Label htmlFor={`add-domain-${tenant.id}`}>Add a domain</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id={`add-domain-${tenant.id}`}
+                      placeholder="example.com"
+                      value={editingTenantId === tenant.id ? newDomain : ""}
+                      aria-invalid={editingTenantId === tenant.id && domainError !== null}
+                      aria-describedby={
+                        editingTenantId === tenant.id && domainError ? `add-domain-${tenant.id}-error` : undefined
                       }
-                    }}
+                      onChange={(e) => {
+                        setEditingTenantId(tenant.id);
+                        setNewDomain(e.target.value);
+                        setDomainError(null);
+                      }}
+                    />
+                    <Button type="submit" variant="outline" disabled={updateTenant.isPending}>
+                      {updateTenant.isPending && updateTenant.variables.id === tenant.id ? "Saving..." : "Add"}
+                    </Button>
+                  </div>
+                  <FieldError
+                    id={`add-domain-${tenant.id}-error`}
+                    message={editingTenantId === tenant.id ? domainError : null}
                   />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleAddDomain(tenant)}
-                    disabled={updateTenant.isPending}
-                  >
-                    Add
-                  </Button>
-                </div>
+                </form>
 
                 <div className="flex justify-end gap-2">
                   <ShareLinksDialog tenantId={tenant.id} />

@@ -8,7 +8,9 @@ import type { DateRange, FunnelResponse } from "@/lib/types/dashboard.types";
 import { InfoTooltip } from "./InfoTooltip";
 import { FunnelChart, type FunnelStage } from "@/components/charts/funnel-chart";
 import { normalizePath } from "@/lib/utils";
-import { API_URL } from "@/lib/api";
+import { API_URL, apiError, errorMessage } from "@/lib/api";
+
+const MAX_STEPS = 10;
 
 
 const fetchAPI = async <T,>(url: string, options?: RequestInit): Promise<T> => {
@@ -17,7 +19,7 @@ const fetchAPI = async <T,>(url: string, options?: RequestInit): Promise<T> => {
     ...(options?.headers as Record<string, string>),
   };
   const res = await fetch(url, { ...options, credentials: "include", headers });
-  if (!res.ok) throw new Error("Network response was not ok");
+  if (!res.ok) throw await apiError(res);
   return res.json();
 };
 
@@ -45,7 +47,9 @@ export function FunnelSection({ tenantId, range }: FunnelSectionProps) {
   });
   const result = funnelQuery.data;
 
-  const addStep = () => setSteps([...steps, ""]);
+  const addStep = () => {
+    if (steps.length < MAX_STEPS) setSteps([...steps, ""]);
+  };
   const removeStep = (index: number) => {
     if (steps.length <= 2) return;
     setSteps(steps.filter((_, i) => i !== index));
@@ -76,6 +80,13 @@ export function FunnelSection({ tenantId, range }: FunnelSectionProps) {
     })) || [];
 
   const hasNoData = result && result.funnel && result.funnel.every((s) => s.visitors === 0);
+  const tooFewSteps = steps.filter((s) => s.trim()).length < 2;
+  const atStepLimit = steps.length >= MAX_STEPS;
+  const blockedReason = !tenantId
+    ? "Pick a site to analyze a funnel."
+    : tooFewSteps
+      ? "Enter at least 2 page paths to analyze a funnel."
+      : null;
 
   return (
     <Card>
@@ -115,20 +126,37 @@ export function FunnelSection({ tenantId, range }: FunnelSectionProps) {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={addStep} className="gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={addStep}
+            disabled={atStepLimit}
+            aria-describedby={atStepLimit ? "funnel-step-limit" : undefined}
+            className="gap-1"
+          >
             <Plus className="h-3.5 w-3.5" /> Add Step
           </Button>
           <Button
             onClick={handleAnalyze}
-            disabled={funnelQuery.isFetching || steps.filter((s) => s.trim()).length < 2 || !tenantId}
+            disabled={funnelQuery.isFetching || blockedReason !== null}
+            aria-describedby={blockedReason ? "funnel-blocked" : undefined}
           >
             {funnelQuery.isFetching ? "Analyzing..." : "Analyze Funnel"}
           </Button>
         </div>
 
+        {blockedReason && (
+          <p id="funnel-blocked" className="text-sm text-muted-foreground">{blockedReason}</p>
+        )}
+        {atStepLimit && (
+          <p id="funnel-step-limit" className="text-sm text-muted-foreground">
+            A funnel can have up to {MAX_STEPS} steps.
+          </p>
+        )}
+
         {funnelQuery.isError && (
           <p className="text-sm text-destructive">
-            Couldn't run the funnel. Check your connection and try again.
+            {errorMessage(funnelQuery.error, "Couldn't run the funnel. Check your connection and try again.")}
           </p>
         )}
 

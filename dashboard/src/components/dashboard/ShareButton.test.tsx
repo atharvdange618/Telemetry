@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ShareLink } from "@/lib/types/dashboard.types";
 import { ShareButton } from "./ShareButton";
 import { ShareLinksDialog } from "./ShareLinksDialog";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const link: ShareLink = {
   id: "link-1",
@@ -19,7 +22,8 @@ const link: ShareLink = {
 const shareUrl = `${window.location.origin}/shared/share-token`;
 
 function renderWithClient(node: ReactNode) {
-  render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 }
 
 function openShare(search: string) {
@@ -29,6 +33,7 @@ function openShare(search: string) {
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -60,6 +65,29 @@ describe("ShareButton", () => {
       expect.objectContaining({ body: JSON.stringify({ tenantId: "site-1", config: link.config }) }),
     );
   });
+
+  it("caps the label and ignores Enter while a link is being created", async () => {
+    const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+    openShare("");
+    const input = screen.getByPlaceholderText("Label (optional)") as HTMLInputElement;
+    expect(input.maxLength).toBe(100);
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    await screen.findByRole("button", { name: "Creating..." });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("shows the server's validation message", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(
+      { message: "Invalid request body", errors: [{ message: "Label is too long" }] },
+      { status: 400 },
+    )));
+    openShare("");
+    fireEvent.click(screen.getByRole("button", { name: "Create Link" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Label is too long"));
+  });
 });
 
 describe("ShareLinksDialog", () => {
@@ -73,5 +101,28 @@ describe("ShareLinksDialog", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
 
     expect(writeText).toHaveBeenCalledWith(shareUrl);
+  });
+
+  it("shows an error with a retry when the list fails to load", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({}, { status: 500 }))
+      .mockResolvedValueOnce(Response.json({ shareLinks: [link] }));
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithClient(<ShareLinksDialog tenantId="site-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Manage Links" }));
+
+    expect(await screen.findByText("Couldn't load share links.")).toBeTruthy();
+    expect(screen.queryByText(/No share links yet/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Weekly")).toBeTruthy();
+  });
+
+  it("reports a failed copy", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ shareLinks: [link] })));
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    renderWithClient(<ShareLinksDialog tenantId="site-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Manage Links" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Couldn't copy")));
   });
 });
