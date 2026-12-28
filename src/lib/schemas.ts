@@ -184,6 +184,7 @@ export const shareLinkParamsSchema = z.object({
 export const clientErrorRoutes = [
   "/",
   "/privacy",
+  "/terms",
   "/shared/:token",
   "/dashboard",
   "/dashboard/:siteId",

@@ -39,7 +39,7 @@
 | [x] | L12 | Forms | Product | 45 min |
 | [x] | L13 | Destructive actions | Product | 20 min |
 | [x] | L14 | Privacy policy | Legal | 40 min |
-| [ ] | L15 | Terms of service | Legal | 25 min |
+| [x] | L15 | Terms of service | Legal | 25 min |
 | [ ] | L16 | MaxMind attribution | Legal | 10 min |
 | [ ] | L17 | Cookie consent and owner guidance | Legal | 20 min |
 | [ ] | L18 | Broken documentation link | Content | 15 min |
@@ -373,13 +373,15 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Create `dashboard/src/pages/TermsPage.tsx` at `/terms` using `LegalLayout`, with a "Last updated" date.
-- [ ] Cover acceptable use, the site owner's duty to inform their visitors and get any consent their law requires, and a ban on sending personal data in goals or URLs.
-- [ ] Say the hosted service is free, provided as is, and may change or stop. Reference the MIT license for the code.
-- [ ] Set governing law as India with courts in Pune, Maharashtra.
-- [ ] Link it from `Footer.tsx` and near the sign-in buttons.
+- [x] Create `dashboard/src/pages/TermsPage.tsx` at `/terms` using `LegalLayout`, with a "Last updated" date.
+- [x] Cover acceptable use, the site owner's duty to inform their visitors and get any consent their law requires, and a ban on sending personal data in goals or URLs.
+- [x] Say the hosted service is free, provided as is, and may change or stop. Reference the MIT license for the code.
+- [x] Set governing law as India with courts in Pune, Maharashtra.
+- [x] Link it from `Footer.tsx` and near the sign-in buttons.
 
 **Done when:** `/terms` loads directly and the footer links to it.
+
+**Local verification:** The production build served `/terms` directly with HTTP 200. Dashboard tests cover the signed-out route, footer link, sign-in links, legal copy, and Vercel rewrite. Both typechecks passed, along with 184 API tests and 157 dashboard tests. Dashboard lint reported three existing warnings. The API change adds `/terms` to the accepted client error routes.
 
 ### L16. MaxMind attribution
 

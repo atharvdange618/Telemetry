@@ -40,7 +40,12 @@ export function Footer() {
             >
               Privacy Policy
             </Link>
-            <span className="text-sm text-muted-foreground/50">Terms of Service</span>
+            <Link
+              to="/terms"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Terms of Service
+            </Link>
           </div>
 
           <div className="text-sm text-muted-foreground md:text-right">

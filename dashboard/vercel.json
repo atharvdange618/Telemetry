@@ -41,6 +41,7 @@
       "destination": "https://usetelemetry.hogyoku.cloud/:path"
     },
     { "source": "/privacy", "destination": "/index.html" },
+    { "source": "/terms", "destination": "/index.html" },
     { "source": "/dashboard/:path*", "destination": "/index.html" },
     { "source": "/shared/:token", "destination": "/index.html" },
     { "source": "/sites", "destination": "/index.html" },

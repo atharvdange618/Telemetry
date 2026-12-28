@@ -206,6 +206,13 @@ describe("other routes", () => {
     expect(at(router)).toBe("/privacy");
   });
 
+  it("opens /terms for a signed-out visitor", async () => {
+    signedIn = false;
+    const router = renderAt("/terms");
+    expect(await screen.findByRole("heading", { level: 1, name: "Terms of Service" })).toBeTruthy();
+    expect(at(router)).toBe("/terms");
+  });
+
   it("redirects /settings to /sites", async () => {
     const router = renderAt("/settings");
     await waitFor(() => expect(at(router)).toBe("/sites"));

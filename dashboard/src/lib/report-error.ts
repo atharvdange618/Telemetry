@@ -5,6 +5,7 @@ import { API_URL } from "./api";
 export const ROUTE_TEMPLATES = [
   "/",
   "/privacy",
+  "/terms",
   "/shared/:token",
   "/dashboard",
   "/dashboard/:siteId",

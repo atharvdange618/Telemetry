@@ -61,6 +61,7 @@ describe("Vercel headers", () => {
     const pages = config.rewrites.filter((rule) => rule.destination === "/index.html");
     expect(pages.map((rule) => rule.source)).toEqual([
       "/privacy",
+      "/terms",
       "/dashboard/:path*",
       "/shared/:token",
       "/sites",
