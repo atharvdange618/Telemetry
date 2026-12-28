@@ -153,10 +153,62 @@ describe("site forms", () => {
     expect(lastBody()).toEqual({ name: "Journal", domains: site.domains });
   });
 
-  it("confirms domain changes", async () => {
-    await renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Remove https://blog.test" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Domains updated"));
+  describe.each([
+    {
+      action: "domain removal",
+      trigger: "Remove https://blog.test",
+      title: "Remove https://blog.test?",
+      description: "Events sent from https://blog.test will be rejected for Blog.",
+      confirm: "Remove domain",
+      method: "PUT",
+      success: "Domains updated",
+      failure: "Couldn't update domains. Try again.",
+    },
+    {
+      action: "site deletion",
+      trigger: "Delete Site",
+      title: "Delete Blog?",
+      description: "This permanently deletes Blog",
+      confirm: "Delete",
+      method: "DELETE",
+      success: "Site deleted",
+      failure: "Couldn't delete the site. Try again.",
+    },
+  ])("$action", (c) => {
+    async function open() {
+      await renderPage();
+      fireEvent.click(screen.getByRole("button", { name: c.trigger }));
+      return within(await screen.findByRole("alertdialog", { name: c.title }));
+    }
+
+    it("explains the action and does nothing on cancel", async () => {
+      const dialog = await open();
+      expect(dialog.getByText(c.description, { exact: false })).toBeTruthy();
+      expect(writes()).toHaveLength(0);
+      fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(writes()).toHaveLength(0);
+    });
+
+    it("sends the request on confirm", async () => {
+      if (c.method === "DELETE") respond = async () => new Response(null, { status: 204 });
+      const dialog = await open();
+      fireEvent.click(dialog.getByRole("button", { name: c.confirm }));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(c.success));
+      expect(writes()).toHaveLength(1);
+      expect(writes()[0][0]).toBe("/backend/api/tenants/site-1");
+      expect(writes()[0][1]?.method).toBe(c.method);
+      if (c.method === "PUT") expect(lastBody()).toEqual({ name: "Blog", domains: [] });
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    });
+
+    it("shows an error toast when the request fails", async () => {
+      respond = async () => Response.json({}, { status: 500 });
+      const dialog = await open();
+      fireEvent.click(dialog.getByRole("button", { name: c.confirm }));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(c.failure));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    });
   });
 
   describe("add domain", () => {
@@ -232,14 +284,6 @@ describe("site forms", () => {
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't update domains. Try again."));
       expect(domainInput().value).toBe("shop.test");
     });
-  });
-
-  it("confirms a delete", async () => {
-    respond = async () => new Response(null, { status: 204 });
-    await renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Delete Site" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Site deleted"));
   });
 
   it("reports a failed copy", async () => {

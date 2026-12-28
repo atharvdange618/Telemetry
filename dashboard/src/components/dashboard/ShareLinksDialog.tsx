@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { API_URL, apiError, errorMessage } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { getShareUrl } from "@/lib/share-links";
@@ -157,16 +158,24 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
                           <Copy className="h-3.5 w-3.5" />
                         )}
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        onClick={() => deleteMutation.mutate(link.id)}
-                        title="Delete link"
-                        disabled={deleteMutation.isPending}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <ConfirmDialog
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            title="Delete link"
+                            disabled={deleteMutation.isPending}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        }
+                        title={`Delete ${link.label || "Untitled"}?`}
+                        description={`This deletes the ${link.label || "Untitled"} share link (${formatConfig(link)}, created ${formatDate(link.createdAt)}). Anyone using it will lose access to this dashboard.`}
+                        confirmLabel="Delete link"
+                        pendingLabel="Deleting..."
+                        onConfirm={() => deleteMutation.mutateAsync(link.id)}
+                      />
                     </div>
                   </TableCell>
                 </TableRow>

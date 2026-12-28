@@ -37,7 +37,7 @@
 | [x] | L10 | Error monitoring | Reliability | 60 min |
 | [x] | L11 | Custom 404 and error page | Reliability | 30 min |
 | [x] | L12 | Forms | Product | 45 min |
-| [ ] | L13 | Destructive actions | Product | 20 min |
+| [x] | L13 | Destructive actions | Product | 20 min |
 | [ ] | L14 | Privacy policy | Legal | 40 min |
 | [ ] | L15 | Terms of service | Legal | 25 min |
 | [ ] | L16 | MaxMind attribution | Legal | 10 min |
@@ -322,7 +322,9 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Note:** `normalizeOrigin` now rejects hosts with invalid characters. Browsers percent-encode spaces in a host, so the old check let `not a domain` through to the server.
 
-**Local verification:** The dashboard typecheck passed with 129 tests, and lint reported three existing warnings. In a browser against the local API and a disposable database, empty and short names and an invalid domain showed inline errors, and creating, renaming, and deleting a site each showed a success toast. The add-domain field rejected an invalid domain inline and saved a valid one. A share link was created and copied, and the funnel stopped at 10 steps and explained the disabled Analyze button. Only the dashboard changed, so pushing to `main` deploys it.
+**Local verification:** The dashboard typecheck passed with 129 tests, and lint reported three existing warnings. In a browser against the local API and a disposable database, empty and short names and an invalid domain showed inline errors, and creating, renaming, and deleting a site each showed a success toast. The add-domain field rejected an invalid domain inline and saved a valid one. A share link was created and copied, and the funnel stopped at 10 steps and explained the disabled Analyze button. Only the dashboard changed.
+
+**Production rollout:** Vercel deployed the dashboard, and the live bundle includes the new form.
 
 ### L13. Destructive actions
 
@@ -330,12 +332,14 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Steps**
 
-- [ ] Add a shared `ConfirmDialog` component.
-- [ ] Confirm share link deletion, naming the link and saying anyone using it loses access.
-- [ ] Confirm domain removal, naming the domain and saying its events will be rejected.
-- [ ] Name the site in the existing delete-site dialog.
+- [x] Add a shared `ConfirmDialog` component in `dashboard/src/components/ConfirmDialog.tsx`.
+- [x] Confirm share link deletion, naming the link and saying anyone using it loses access.
+- [x] Confirm domain removal, naming the domain and saying its events will be rejected.
+- [x] Name the site in the existing delete-site dialog.
 
 **Done when:** Tests show cancel does nothing, confirm sends the request, and a failure shows an error toast.
+
+**Local verification:** The dashboard typecheck passed with 140 tests, and lint reported three existing warnings. In a browser against the local API and a disposable database, cancelling a domain removal kept the domain, and confirming each of the three actions removed the item. The dialog fits at 375px. Only the dashboard changed.
 
 ---
 

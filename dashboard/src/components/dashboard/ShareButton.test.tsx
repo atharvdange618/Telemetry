@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -124,5 +124,49 @@ describe("ShareLinksDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage Links" }));
     fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Couldn't copy")));
+  });
+
+  describe("deleting a link", () => {
+    async function open(status = 204, shareLink: ShareLink = link) {
+      const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+        if (init?.method !== "DELETE") return Response.json({ shareLinks: [shareLink] });
+        return status === 204 ? new Response(null, { status }) : Response.json({}, { status });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      renderWithClient(<ShareLinksDialog tenantId="site-1" />);
+      fireEvent.click(screen.getByRole("button", { name: "Manage Links" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Delete link" }));
+      const dialog = within(await screen.findByRole("alertdialog"));
+      const deletes = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE");
+      return { dialog, deletes };
+    }
+
+    it("names the link and does nothing on cancel", async () => {
+      const { dialog, deletes } = await open();
+      expect(dialog.getByRole("heading", { name: "Delete Weekly?" })).toBeTruthy();
+      expect(dialog.getByText(/Weekly share link.*Anyone using it will lose access/)).toBeTruthy();
+      fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(deletes()).toHaveLength(0);
+      expect(screen.getByText("Weekly")).toBeTruthy();
+    });
+
+    it("describes an unlabeled link by its view", async () => {
+      const { dialog } = await open(204, { ...link, label: null });
+      expect(dialog.getByText(/Untitled share link \(7d, browser: Chrome/)).toBeTruthy();
+    });
+
+    it("deletes the link on confirm", async () => {
+      const { dialog, deletes } = await open();
+      fireEvent.click(dialog.getByRole("button", { name: "Delete link" }));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Share link deleted"));
+      expect(deletes().map(([url]) => url)).toEqual(["/backend/api/share-links/link-1"]);
+    });
+
+    it("shows an error toast when deleting fails", async () => {
+      const { dialog } = await open(500);
+      fireEvent.click(dialog.getByRole("button", { name: "Delete link" }));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Failed to delete share link"));
+    });
   });
 });

@@ -20,16 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { X, Copy, Check, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { normalizeOrigin } from "@/lib/utils";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ShareLinksDialog } from "@/components/dashboard/ShareLinksDialog";
 
@@ -226,7 +217,7 @@ const SitesPage = () => {
 
   const handleRemoveDomain = (tenant: Tenant, domain: string) => {
     const domains = tenant.domains.filter((d) => d !== domain);
-    updateTenant.mutate({ id: tenant.id, domains });
+    return updateTenant.mutateAsync({ id: tenant.id, domains });
   };
 
   const getEmbedScript = (tenant: Tenant) => {
@@ -412,13 +403,23 @@ const SitesPage = () => {
                   {tenant.domains?.map((domain) => (
                     <Badge key={domain} variant="secondary" className="gap-1">
                       {domain}
-                      <button
-                        onClick={() => handleRemoveDomain(tenant, domain)}
-                        aria-label={`Remove ${domain}`}
-                        className="-my-1 -mr-1.5 ml-0.5 rounded-full p-1.5 hover:bg-muted-foreground/20"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
+                      <ConfirmDialog
+                        trigger={
+                          <button
+                            type="button"
+                            aria-label={`Remove ${domain}`}
+                            disabled={updateTenant.isPending}
+                            className="-my-1 -mr-1.5 ml-0.5 rounded-full p-1.5 hover:bg-muted-foreground/20"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        }
+                        title={`Remove ${domain}?`}
+                        description={`Events sent from ${domain} will be rejected for ${tenant.name}. Data already collected stays.`}
+                        confirmLabel="Remove domain"
+                        pendingLabel="Removing..."
+                        onConfirm={() => handleRemoveDomain(tenant, domain)}
+                      />
                     </Badge>
                   ))}
                 </div>
@@ -451,38 +452,21 @@ const SitesPage = () => {
 
                 <div className="flex justify-end gap-2">
                   <ShareLinksDialog tenantId={tenant.id} />
-                  <Dialog>
-                    <DialogTrigger asChild>
+                  <ConfirmDialog
+                    trigger={
                       <Button
                         variant="outline"
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
                         Delete Site
                       </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Are you sure?</DialogTitle>
-                        <DialogDescription>
-                          This action cannot be undone. This will permanently
-                          delete all data associated with this site.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <DialogFooter>
-                        <DialogClose asChild>
-                          <Button variant="outline">Cancel</Button>
-                        </DialogClose>
-                        <DialogClose asChild>
-                          <Button
-                            variant="destructive"
-                            onClick={() => deleteTenant.mutate(tenant.id)}
-                          >
-                            Delete
-                          </Button>
-                        </DialogClose>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
+                    }
+                    title={`Delete ${tenant.name}?`}
+                    description={`This permanently deletes ${tenant.name}, all of its analytics data, and its share links. You can't undo this.`}
+                    confirmLabel="Delete"
+                    pendingLabel="Deleting..."
+                    onConfirm={() => deleteTenant.mutateAsync(tenant.id)}
+                  />
                 </div>
               </CardContent>
             </Card>
