@@ -6,6 +6,7 @@ import { useMe } from "@/hooks/useMe";
 import { API_URL } from "@/lib/api";
 import { DarkModeToggle } from "./DarkModeToggle";
 import { Button } from "./ui/button";
+import { SignInNotice } from "./SignInNotice";
 
 export function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -148,6 +149,7 @@ export function Navigation() {
                   )}
                 </Button>
               </div>
+              {!signedIn && <SignInNotice className="mt-3 text-right" />}
             </div>
           </div>
         </div>

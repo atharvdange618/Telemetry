@@ -38,7 +38,7 @@
 | [x] | L11 | Custom 404 and error page | Reliability | 30 min |
 | [x] | L12 | Forms | Product | 45 min |
 | [x] | L13 | Destructive actions | Product | 20 min |
-| [ ] | L14 | Privacy policy | Legal | 40 min |
+| [x] | L14 | Privacy policy | Legal | 40 min |
 | [ ] | L15 | Terms of service | Legal | 25 min |
 | [ ] | L16 | MaxMind attribution | Legal | 10 min |
 | [ ] | L17 | Cookie consent and owner guidance | Legal | 20 min |
@@ -341,6 +341,8 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Local verification:** The dashboard typecheck passed with 140 tests, and lint reported three existing warnings. In a browser against the local API and a disposable database, cancelling a domain removal kept the domain, and confirming each of the three actions removed the item. The dialog fits at 375px. Only the dashboard changed.
 
+**Production rollout:** Vercel deployed the dashboard, and the live bundle includes the confirmation dialogs.
+
 ---
 
 ## Legal
@@ -351,19 +353,21 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Create a shared `LegalLayout` and `dashboard/src/pages/PrivacyPage.tsx` at `/privacy`, with a visible "Last updated" date.
-- [ ] Identify the operator as Atharv Dange, Pune, India, contact `atharvdange618@gmail.com`.
-- [ ] Describe account data: GitHub email, name, avatar, and GitHub account ID.
-- [ ] Describe visitor data from the `Event` model: hashed visitor ID, session ID, page, full referrer URL, UTM values, device, browser, OS, language, screen size, country, city, scroll depth, outbound links, Web Vitals, and goals with properties.
-- [ ] Explain that the raw IP is used in memory for location and hashing and is never stored, and that the salt rotates quarterly.
-- [ ] State the roles: Atharv controls account data, and each site owner controls the visitor data their site collects, with Telemetry processing it for them.
-- [ ] List processors: Vercel, Hostinger, GitHub, jsDelivr for web-vitals, and Discord for alerts.
-- [ ] State retention honestly: events are kept until the site is deleted.
-- [ ] Cover GDPR and UK GDPR rights, the right to complain to a supervisory authority, international transfers, and India's DPDP Act.
-- [ ] Explain how to request deletion by email.
-- [ ] Link it from `Footer.tsx` and near the sign-in buttons.
+- [x] Create a shared `LegalLayout` and `dashboard/src/pages/PrivacyPage.tsx` at `/privacy`, with a visible "Last updated" date.
+- [x] Identify the operator as Atharv Dange, Pune, India, contact `atharvdange618@gmail.com`.
+- [x] Describe account data: GitHub email, name, avatar, and GitHub account ID.
+- [x] Describe visitor data from the `Event` model: hashed visitor ID, session ID, page, full referrer URL, UTM values, device, browser, OS, language, screen size, country, city, scroll depth, outbound links, Web Vitals, and goals with properties.
+- [x] Explain that the raw IP is used in memory for location and hashing and is never stored, and that the salt rotates quarterly.
+- [x] State the roles: Atharv controls account data, and each site owner controls the visitor data their site collects, with Telemetry processing it for them.
+- [x] List processors: Vercel, Hostinger, GitHub, jsDelivr for web-vitals, and Discord for alerts.
+- [x] State retention honestly: events are kept until the site is deleted.
+- [x] Cover GDPR and UK GDPR rights, the right to complain to a supervisory authority, international transfers, and India's DPDP Act.
+- [x] Explain how to request deletion by email.
+- [x] Link it from `Footer.tsx` and near the sign-in buttons.
 
 **Done when:** `/privacy` loads directly, the footer links to it, and every data item listed matches the schema.
+
+**Local verification:** The API typecheck passed with 184 tests, and the dashboard typecheck passed with 148 tests. Lint reported three existing warnings. `src/lib/privacy-policy.test.ts` checks every listed data item against `prisma/schema.prisma`. In a browser, `/privacy` loaded directly, and the footer and mobile menu links opened it. The page fits at 375px. The API change only accepts error reports from `/privacy`.
 
 ### L15. Terms of service
 

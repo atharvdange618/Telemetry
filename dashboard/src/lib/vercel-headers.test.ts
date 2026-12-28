@@ -60,6 +60,7 @@ describe("Vercel headers", () => {
   it("serves the app only on known routes", () => {
     const pages = config.rewrites.filter((rule) => rule.destination === "/index.html");
     expect(pages.map((rule) => rule.source)).toEqual([
+      "/privacy",
       "/dashboard/:path*",
       "/shared/:token",
       "/sites",

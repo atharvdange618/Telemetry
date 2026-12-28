@@ -199,6 +199,13 @@ describe("not found and error pages", () => {
 });
 
 describe("other routes", () => {
+  it("opens /privacy for a signed-out visitor", async () => {
+    signedIn = false;
+    const router = renderAt("/privacy");
+    expect(await screen.findByRole("heading", { level: 1, name: "Privacy Policy" })).toBeTruthy();
+    expect(at(router)).toBe("/privacy");
+  });
+
   it("redirects /settings to /sites", async () => {
     const router = renderAt("/settings");
     await waitFor(() => expect(at(router)).toBe("/sites"));

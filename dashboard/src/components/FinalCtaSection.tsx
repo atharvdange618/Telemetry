@@ -3,6 +3,7 @@ import { Github } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useMe } from "@/hooks/useMe";
 import { API_URL } from "@/lib/api";
+import { SignInNotice } from "./SignInNotice";
 
 export function FinalCtaSection() {
   const signedIn = Boolean(useMe().data?.user);
@@ -47,6 +48,7 @@ export function FinalCtaSection() {
             )}
           </Button>
         </div>
+        {!signedIn && <SignInNotice />}
       </div>
     </section>
   );

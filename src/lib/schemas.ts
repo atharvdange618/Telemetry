@@ -183,6 +183,7 @@ export const shareLinkParamsSchema = z.object({
 // Keep in sync with ROUTE_TEMPLATES in dashboard/src/lib/report-error.ts.
 export const clientErrorRoutes = [
   "/",
+  "/privacy",
   "/shared/:token",
   "/dashboard",
   "/dashboard/:siteId",

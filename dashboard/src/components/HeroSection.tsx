@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useMe } from "@/hooks/useMe";
 import { API_URL } from "@/lib/api";
 import { Button } from "./ui/button";
+import { SignInNotice } from "./SignInNotice";
 
 export const AccentText = ({
   children,
@@ -67,6 +68,7 @@ export function HeroSection() {
                 </a>
               </Button>
             </div>
+            {!signedIn && <SignInNotice />}
           </div>
 
           <div className="animate-slide-in-right hidden lg:block">

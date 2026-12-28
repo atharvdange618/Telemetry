@@ -4,6 +4,7 @@ import { API_URL } from "./api";
 // Keep in sync with clientErrorRoutes in the API's src/lib/schemas.ts.
 export const ROUTE_TEMPLATES = [
   "/",
+  "/privacy",
   "/shared/:token",
   "/dashboard",
   "/dashboard/:siteId",

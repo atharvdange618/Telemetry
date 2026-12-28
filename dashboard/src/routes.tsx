@@ -13,6 +13,7 @@ import PerformancePage from "./pages/dashboard/PerformancePage";
 import SharedDashboardPage from "./pages/SharedDashboardPage";
 import SitesPage from "./pages/SitesPage";
 import Home from "./pages/Home";
+import PrivacyPage from "./pages/PrivacyPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import RouteErrorPage from "./pages/RouteErrorPage";
 
@@ -24,6 +25,10 @@ export const routes: RouteObject[] = [
       {
         path: "/",
         element: <Home />,
+      },
+      {
+        path: "/privacy",
+        element: <PrivacyPage />,
       },
       {
         path: "/shared/:token",

@@ -34,7 +34,12 @@ export function Footer() {
 
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Legal</span>
-            <span className="text-sm text-muted-foreground/50">Privacy Policy</span>
+            <Link
+              to="/privacy"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Privacy Policy
+            </Link>
             <span className="text-sm text-muted-foreground/50">Terms of Service</span>
           </div>
 
