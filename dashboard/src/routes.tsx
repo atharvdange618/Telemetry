@@ -13,46 +13,53 @@ import PerformancePage from "./pages/dashboard/PerformancePage";
 import SharedDashboardPage from "./pages/SharedDashboardPage";
 import SitesPage from "./pages/SitesPage";
 import Home from "./pages/Home";
+import NotFoundPage from "./pages/NotFoundPage";
+import RouteErrorPage from "./pages/RouteErrorPage";
 
 // Shared by the app's browser router and the router tests.
 export const routes: RouteObject[] = [
   {
-    path: "/",
-    element: <Home />,
-  },
-  {
-    path: "/shared/:token",
-    element: <SharedDashboardPage />,
-  },
-  {
-    element: <ProtectedRoute />,
+    errorElement: <RouteErrorPage />,
     children: [
-      { path: "/dashboard", element: <DashboardIndexRedirect /> },
       {
-        element: <AppLayout />,
+        path: "/",
+        element: <Home />,
+      },
+      {
+        path: "/shared/:token",
+        element: <SharedDashboardPage />,
+      },
+      {
+        element: <ProtectedRoute />,
         children: [
+          { path: "/dashboard", element: <DashboardIndexRedirect /> },
           {
-            path: "/dashboard/:siteId",
-            element: <StatsLayout />,
+            element: <AppLayout />,
             children: [
-              { index: true, element: <ToOverview /> },
-              { path: "overview", element: <OverviewPage /> },
-              { path: "content", element: <ContentPage /> },
-              { path: "sources", element: <SourcesPage /> },
-              { path: "audience", element: <AudiencePage /> },
-              { path: "conversions", element: <ConversionsPage /> },
-              { path: "performance", element: <PerformancePage /> },
-              { path: "*", element: <ToOverview /> },
+              {
+                path: "/dashboard/:siteId",
+                element: <StatsLayout />,
+                children: [
+                  { index: true, element: <ToOverview /> },
+                  { path: "overview", element: <OverviewPage /> },
+                  { path: "content", element: <ContentPage /> },
+                  { path: "sources", element: <SourcesPage /> },
+                  { path: "audience", element: <AudiencePage /> },
+                  { path: "conversions", element: <ConversionsPage /> },
+                  { path: "performance", element: <PerformancePage /> },
+                  { path: "*", element: <ToOverview /> },
+                ],
+              },
+              { path: "/sites", element: <SitesPage /> },
+              { path: "/settings", element: <Navigate to="/sites" replace /> },
             ],
           },
-          { path: "/sites", element: <SitesPage /> },
-          { path: "/settings", element: <Navigate to="/sites" replace /> },
         ],
       },
+      {
+        path: "*",
+        element: <NotFoundPage />,
+      },
     ],
-  },
-  {
-    path: "*",
-    element: <Navigate to="/" replace />,
   },
 ];

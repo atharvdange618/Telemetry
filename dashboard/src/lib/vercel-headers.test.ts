@@ -54,8 +54,17 @@ describe("Vercel headers", () => {
     expect(headersFor("/assets/:path*")).toEqual({
       "Cache-Control": "public, max-age=31536000, immutable",
     });
-    expect(config.rewrites.find((rule) => rule.destination === "/index.html")?.source).toBe(
-      "/((?!assets/).*)",
-    );
+    expect(config.rewrites.some((rule) => rule.source.startsWith("/assets"))).toBe(false);
+  });
+
+  it("serves the app only on known routes", () => {
+    const pages = config.rewrites.filter((rule) => rule.destination === "/index.html");
+    expect(pages.map((rule) => rule.source)).toEqual([
+      "/dashboard/:path*",
+      "/shared/:token",
+      "/sites",
+      "/settings",
+    ]);
+    expect(config.trailingSlash).toBe(false);
   });
 });

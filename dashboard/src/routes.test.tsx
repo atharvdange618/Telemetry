@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router-dom";
 import { ROUTE_TEMPLATES } from "./lib/report-error";
 import { createQueryClient } from "./lib/query-client";
 import { useAuthStore } from "./lib/state/auth";
 import { routes } from "./routes";
+import vercel from "../vercel.json";
 
 // jsdom has no matchMedia, and useDarkMode reads it on import.
 vi.hoisted(() => {
@@ -22,7 +23,12 @@ vi.mock("./pages/dashboard/AudiencePage", () => ({ default: () => null }));
 vi.mock("./pages/dashboard/ConversionsPage", () => ({ default: () => null }));
 vi.mock("./pages/dashboard/PerformancePage", () => ({ default: () => null }));
 vi.mock("./pages/SharedDashboardPage", () => ({ default: () => null }));
-vi.mock("./pages/SitesPage", () => ({ default: () => <p>sites page</p> }));
+vi.mock("./pages/SitesPage", () => ({
+  default: () => {
+    if (crashSites) throw new Error("private crash");
+    return <p>sites page</p>;
+  },
+}));
 vi.mock("./pages/Home", () => ({ default: () => <p>home page</p> }));
 
 const SITES = [
@@ -32,6 +38,7 @@ const SITES = [
 
 let tenants = SITES;
 let signedIn = true;
+let crashSites = false;
 const fetchMock = vi.fn((input: RequestInfo | URL) => {
   const url = String(input);
   const json = (body: unknown, status = 200) =>
@@ -57,6 +64,7 @@ const at = (router: ReturnType<typeof renderAt>) =>
 beforeEach(() => {
   tenants = SITES;
   signedIn = true;
+  crashSites = false;
   useAuthStore.setState({ user: null });
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
@@ -64,6 +72,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -124,6 +133,68 @@ describe("error reporting", () => {
         return [...(route.path === undefined ? [] : [own]), ...collect(route.children ?? [], own)];
       });
     expect([...ROUTE_TEMPLATES].sort()).toEqual(collect(routes).sort());
+  });
+});
+
+describe("not found and error pages", () => {
+  const robots = () => document.querySelector('meta[name="robots"]')?.getAttribute("content");
+
+  it("shows the not found page on an unknown URL", async () => {
+    const router = renderAt("/does-not-exist");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(at(router)).toBe("/does-not-exist");
+    expect(robots()).toBe("noindex, nofollow");
+
+    fireEvent.click(screen.getByRole("link", { name: "Go to homepage" }));
+    expect(await screen.findByText("home page")).toBeTruthy();
+  });
+
+  it("shows the error page when a route crashes", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    crashSites = true;
+    renderAt("/sites");
+
+    expect(await screen.findByRole("heading", { name: "Something went wrong" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reload page" })).toBeTruthy();
+    expect(screen.queryByText(/private crash/)).toBeNull();
+    expect(robots()).toBe("noindex, nofollow");
+
+    fireEvent.click(screen.getByRole("link", { name: "Go to homepage" }));
+    expect(await screen.findByText("home page")).toBeTruthy();
+  });
+
+  it("shows the not found page for a 404 route response", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const router = createMemoryRouter([
+      {
+        errorElement: routes[0].errorElement,
+        children: [{
+          path: "/",
+          loader: () => {
+            throw new Response(null, { status: 404 });
+          },
+          element: <p>unreachable</p>,
+        }],
+      },
+    ]);
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+  });
+
+  it("has a Vercel rewrite for every known route", () => {
+    const sources = vercel.rewrites.filter((rule) => rule.destination === "/index.html").map((rule) => rule.source);
+    for (const template of ROUTE_TEMPLATES) {
+      if (template === "/" || template === "/*") continue;
+      const covered = sources.some((source) => source === template
+        || (source.endsWith("/:path*") && `${template}/`.startsWith(source.slice(0, -":path*".length))));
+      expect(covered, template).toBe(true);
+    }
+  });
+
+  it("shows a loading state while the session is checked", () => {
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}));
+    renderAt("/sites");
+    expect(screen.getByRole("status").textContent).toContain("Loading your dashboard");
   });
 });
 

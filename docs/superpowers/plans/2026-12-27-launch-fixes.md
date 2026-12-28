@@ -278,18 +278,24 @@ To roll back, point `dist` at `/root/telemetry-l03.CF43ZQ/app/dist`, restore the
 
 **Local verification:** Both builds and typechecks passed, along with 182 API tests and 80 dashboard tests. Dashboard lint reported three existing warnings. The production dashboard build, served with the enforced CSP, reported a route render crash, an uncaught window error, and an unhandled rejection from `/shared/<token>?period=...` as `/shared/:token` with only `/assets` frames. The API returned 204 and posted one alert for that route to a local receiver in Discord's webhook format. Stopping a disposable Postgres produced one `/api/shared/:token` alert with `PrismaClientKnownRequestError` and `P1017`, and the log kept the stack frames without the message. The Docker Vite proxy forwarded `/backend/api/client-errors`. No database migration or new env var is required. Deploy the API before the dashboard.
 
+**Production rollout:** The API is live at `/root/telemetry-releases/release-20261227-222108`, deployed with `scripts/deploy-api.sh`. Vercel then deployed the dashboard. `/ready` and the ingestion monitor returned 200, and `/backend/api/client-errors` reached the API. To roll back the API, run `bash /root/telemetry-releases/deploy-api.sh rollback`.
+
 ### L11. Custom 404 and error page
 
 **Problem:** Unknown URLs redirect home with a 200, and a render crash shows React Router's default error screen.
 
 **Steps**
 
-- [ ] Create `dashboard/src/pages/NotFoundPage.tsx` with the site's styling, a link home, and `noindex`.
-- [ ] Create `dashboard/src/pages/RouteErrorPage.tsx` and set it as the root `errorElement` in `routes.tsx`. `reportRouteError` on `RouterProvider` already reports these errors, so the page only renders.
-- [ ] Replace the catch-all rewrite in `dashboard/vercel.json` with rewrites for the known routes only, and emit a `404.html` from the build so unknown paths return a real 404 status.
-- [ ] Give `ProtectedRoute.tsx` a styled loading state in place of the bare "Loading..." text.
+- [x] Create `dashboard/src/pages/NotFoundPage.tsx` with the site's styling, a link home, and `noindex`.
+- [x] Create `dashboard/src/pages/RouteErrorPage.tsx` and set it as the root `errorElement` in `routes.tsx`. `reportRouteError` on `RouterProvider` already reports these errors, so the page only renders.
+- [x] Replace the catch-all rewrite in `dashboard/vercel.json` with rewrites for the known routes only, and emit a `404.html` from the build so unknown paths return a real 404 status. Set `trailingSlash: false` so `/sites/` still reaches the app.
+- [x] Give `ProtectedRoute.tsx` a styled loading state in place of the bare "Loading..." text.
+
+**Note:** New top-level routes such as `/privacy` and `/terms` also need a rewrite in `dashboard/vercel.json`. A route test fails when one is missing.
 
 **Done when:** Route tests cover the 404 page and the error page, and an unknown production URL returns HTTP 404.
+
+**Local verification:** The dashboard build passed with 88 tests, and lint reported three existing warnings. In a browser against the production build, the not found page, the error page, and the loading state rendered in light and dark themes and at 375px. The homepage links and reload button worked. The production 404 status is still to be checked after deploy.
 
 ---
 

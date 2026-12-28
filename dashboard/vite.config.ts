@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import tailwindcss from "@tailwindcss/vite";
 import { unwrapEval } from "./src/lib/unwrap-eval";
+import { notFoundHtml } from "./src/lib/not-found-html";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -19,6 +20,16 @@ export default defineConfig({
     },
     react(),
     tailwindcss(),
+    {
+      name: "emit-404-html",
+      apply: "build",
+      enforce: "post",
+      generateBundle(_options, bundle) {
+        const index = bundle["index.html"];
+        if (index?.type !== "asset") this.error("index.html is missing from the build");
+        this.emitFile({ type: "asset", fileName: "404.html", source: notFoundHtml(String(index.source)) });
+      },
+    },
   ],
   server: {
     proxy: {

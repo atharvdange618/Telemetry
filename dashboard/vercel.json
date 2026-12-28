@@ -1,4 +1,5 @@
 {
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
@@ -39,9 +40,9 @@
       "source": "/backend/:path(me|logout|login/github(?:/callback)?|api/client-errors|api/(?:tenants|stats|share-links|shared|export)(?:/.*)?)",
       "destination": "https://usetelemetry.hogyoku.cloud/:path"
     },
-    {
-      "source": "/((?!assets/).*)",
-      "destination": "/index.html"
-    }
+    { "source": "/dashboard/:path*", "destination": "/index.html" },
+    { "source": "/shared/:token", "destination": "/index.html" },
+    { "source": "/sites", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" }
   ]
 }
