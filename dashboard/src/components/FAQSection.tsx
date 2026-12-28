@@ -1,3 +1,5 @@
+import { OPERATOR } from "@/lib/legal";
+
 const faqs = [
   {
     question: "How is Telemetry different from Google Analytics?",
@@ -68,7 +70,7 @@ export function FAQSection() {
         <p className="text-center text-sm text-muted-foreground mt-12">
           Still have questions?{" "}
           <a
-            href="mailto:atharvdange.dev@gmail.com"
+            href={`mailto:${OPERATOR.email}`}
             className="text-primary hover:text-primary/80 transition-colors"
           >
             Contact us
