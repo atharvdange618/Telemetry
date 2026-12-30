@@ -9,6 +9,7 @@
   }
 
   var apiKey = scriptEl.getAttribute("data-api-key") || "";
+  var manualStart = scriptEl.getAttribute("data-manual-start") !== null;
 
   var scriptOrigin = scriptEl.src
     ? new URL(scriptEl.src).origin
@@ -97,7 +98,8 @@
     return sid;
   }
 
-  var sessionId = getSessionId();
+  var sessionId = null;
+  var started = false;
   var language = navigator.language || navigator.userLanguage || "";
 
   // --- Core Send ---
@@ -129,6 +131,7 @@
 
   // --- Pageview ---
   function trackPageview() {
+    if (!started) return;
     var urlParams = new URLSearchParams(window.location.search);
     sendEvent({
       tenantId: tenantId,
@@ -155,6 +158,7 @@
 
   // --- Goal Tracking (with optional properties) ---
   function trackGoal(goalName, properties) {
+    if (!started) return;
     if (!goalName || typeof goalName !== "string") {
       return console.error("Telemetry: Goal name must be a non-empty string.");
     }
@@ -173,6 +177,7 @@
 
   // --- Outbound Link Tracking ---
   function trackOutboundClick(e) {
+    if (!started) return;
     var link = e.target.closest("a");
     if (!link) return;
     var href = link.href;
@@ -211,6 +216,7 @@
 
   var scrollSent = false;
   function sendScrollDepth() {
+    if (!started) return;
     if (maxScroll > 0 && !scrollSent) {
       scrollSent = true;
       sendEvent({
@@ -298,32 +304,43 @@
     }
   }
 
+  // --- Start ---
+  function start() {
+    if (started) return;
+    started = true;
+    sessionId = getSessionId();
+
+    // --- Event Listeners ---
+    var scrollThrottle = null;
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (scrollThrottle) return;
+        scrollThrottle = setTimeout(function () {
+          trackScrollDepth();
+          scrollThrottle = null;
+        }, 200);
+      },
+      { passive: true },
+    );
+
+    document.addEventListener("click", trackOutboundClick, { capture: true });
+    // pagehide, not beforeunload: iOS Safari rarely fires beforeunload, and
+    // pagehide fires on every browser when the page goes away.
+    window.addEventListener("pagehide", sendScrollDepth);
+
+    trackPageview();
+    collectPerformanceMetrics();
+  }
+
   // --- Public API ---
   var telemetry = window.telemetry || {};
   window.telemetry = telemetry;
   window.telemetry.goal = trackGoal;
   window.telemetry.pageview = trackPageview;
+  window.telemetry.start = start;
 
-  // --- Event Listeners ---
-  var scrollThrottle = null;
-  window.addEventListener(
-    "scroll",
-    function () {
-      if (scrollThrottle) return;
-      scrollThrottle = setTimeout(function () {
-        trackScrollDepth();
-        scrollThrottle = null;
-      }, 200);
-    },
-    { passive: true },
-  );
-
-  document.addEventListener("click", trackOutboundClick, { capture: true });
-  // pagehide, not beforeunload: iOS Safari rarely fires beforeunload, and
-  // pagehide fires on every browser when the page goes away.
-  window.addEventListener("pagehide", sendScrollDepth);
-
-  // --- Init ---
-  trackPageview();
-  collectPerformanceMetrics();
+  // In manual-start mode nothing is stored or sent until the owner calls
+  // window.telemetry.start(), for example after collecting consent.
+  if (!manualStart) start();
 })();

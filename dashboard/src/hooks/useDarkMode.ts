@@ -17,12 +17,18 @@ function initialIsDark(): boolean {
 // theme. Per-component useState gave each caller its own stale copy.
 const useDarkModeStore = create<DarkModeState>((set) => ({
   isDark: initialIsDark(),
-  toggleDarkMode: () => set((state) => ({ isDark: !state.isDark })),
+  toggleDarkMode: () =>
+    set((state) => {
+      const isDark = !state.isDark;
+      // Only remember a choice the visitor actually made. Loading the page
+      // follows the system theme without writing anything to storage.
+      localStorage.setItem("darkMode", isDark.toString());
+      return { isDark };
+    }),
 }));
 
 function applyTheme(isDark: boolean) {
   document.documentElement.classList.toggle("dark", isDark);
-  localStorage.setItem("darkMode", isDark.toString());
 }
 
 applyTheme(useDarkModeStore.getState().isDark);

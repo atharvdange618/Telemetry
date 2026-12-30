@@ -10,18 +10,31 @@ const source = readFileSync(join(__dirname, "../public/analytics.js"), "utf8");
 type Listener = () => void;
 type ClickListener = (event: { target: { closest: () => { href: string } } }) => void;
 type SentEvent = Record<string, unknown>;
+type TelemetryApi = {
+  pageview: () => void;
+  goal: (name: string) => void;
+  start: () => void;
+};
 
-function loadTracker() {
+function loadTracker(options: { manualStart?: boolean } = {}) {
   const sent: SentEvent[] = [];
   const listeners: Record<string, Listener[]> = {};
   const scripts: { onload?: Listener }[] = [];
+  const sessionStore = new Map<string, string>();
+  const sessionWrites: [string, string][] = [];
   let outboundClick: ClickListener | undefined;
 
   const ctx: Record<string, unknown> = {
     URL,
     URLSearchParams,
     navigator: { userAgent: "Mozilla/5.0 Chrome/129.0", language: "en-US" },
-    sessionStorage: { getItem: () => "session-1", setItem: () => {} },
+    sessionStorage: {
+      getItem: (key: string) => sessionStore.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        sessionStore.set(key, value);
+        sessionWrites.push([key, value]);
+      },
+    },
     location: { hostname: "site.test", pathname: "/post", search: "" },
     screen: { width: 1920, height: 1080 },
     pageYOffset: 0,
@@ -41,8 +54,11 @@ function loadTracker() {
     document: {
       currentScript: {
         src: "https://telemetry.test/analytics.js",
-        getAttribute: (name: string) =>
-          name === "data-tenant-id" ? "ctenant00000000000000001" : null,
+        getAttribute: (name: string) => {
+          if (name === "data-tenant-id") return "ctenant00000000000000001";
+          if (name === "data-manual-start") return options.manualStart ? "" : null;
+          return null;
+        },
       },
       referrer: "",
       visibilityState: "visible",
@@ -65,8 +81,63 @@ function loadTracker() {
   const fire = (type: string) => listeners[type]?.forEach((fn) => fn());
   const ofType = (type: string) => sent.filter((e) => e.type === type);
   const clickLink = (href: string) => outboundClick?.({ target: { closest: () => ({ href }) } });
-  return { ctx, fire, ofType, scripts, clickLink };
+  const telemetry = ctx.telemetry as TelemetryApi;
+  return { ctx, fire, sent, ofType, scripts, clickLink, sessionWrites, telemetry };
 }
+
+describe("tracker manual start", () => {
+  it("stores and sends nothing until start() is called", () => {
+    const { fire, sent, ofType, scripts, clickLink, sessionWrites, telemetry } = loadTracker({
+      manualStart: true,
+    });
+
+    expect(sent).toEqual([]);
+    expect(sessionWrites).toEqual([]);
+    expect(scripts).toEqual([]);
+
+    telemetry.pageview();
+    telemetry.goal("signup");
+    clickLink("https://other.test/news");
+    fire("scroll");
+    fire("pagehide");
+    expect(sent).toEqual([]);
+    expect(sessionWrites).toEqual([]);
+    expect(scripts).toEqual([]);
+
+    telemetry.start();
+
+    expect(sessionWrites).toHaveLength(1);
+    expect(sessionWrites[0][0]).toBe("_tid");
+    expect(scripts).toHaveLength(1);
+    expect(ofType("pageview")).toEqual([expect.objectContaining({ sessionId: sessionWrites[0][1] })]);
+
+    telemetry.goal("signup");
+    expect(ofType("goal")).toHaveLength(1);
+  });
+
+  it("starts only once when start() is called more than once", () => {
+    const { ofType, scripts, clickLink, sessionWrites, telemetry } = loadTracker({
+      manualStart: true,
+    });
+
+    telemetry.start();
+    telemetry.start();
+
+    expect(ofType("pageview")).toHaveLength(1);
+    expect(scripts).toHaveLength(1);
+    expect(sessionWrites).toHaveLength(1);
+
+    clickLink("https://other.test/news");
+    expect(ofType("outbound")).toHaveLength(1);
+  });
+
+  it("starts automatically without data-manual-start", () => {
+    const { ofType, scripts, sessionWrites } = loadTracker();
+    expect(ofType("pageview")).toHaveLength(1);
+    expect(scripts).toHaveLength(1);
+    expect(sessionWrites).toHaveLength(1);
+  });
+});
 
 it("sends outbound events only for external HTTP or HTTPS links", () => {
   const { ofType, clickLink } = loadTracker();

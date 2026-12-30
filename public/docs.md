@@ -134,6 +134,7 @@ declare global {
     telemetry?: {
       goal: (name: string, properties?: Record<string, unknown>) => void;
       pageview: () => void;
+      start: () => void;
     };
   }
 }
@@ -398,3 +399,23 @@ Each account can manage up to 25 sites as an administrator and create up to 100 
 - **Location lookup.** The server looks up country and city in a local copy of MaxMind's GeoLite2 database. The IP never leaves the server.
 - **Web Vitals library.** Visitors' browsers download web-vitals from `cdn.jsdelivr.net`, so jsDelivr sees their IP and your site's origin.
 - **Bot filtering.** Requests whose User-Agent matches common crawlers, headless browsers, HTTP libraries and monitoring tools get rejected and never stored.
+
+## Consent and your visitors
+
+The script sets no cookies and writes nothing to `localStorage`. In the visitor's browser it stores one `sessionStorage` entry, `_tid`, holding a random session UUID that is cleared when the tab closes. On your Telemetry server, each request is tied to a pseudonymous visitor ID: a salted SHA-256 hash of IP address, User-Agent and site. The salt rotates every quarter, and the raw IP is not written to the database. The server uses the IP in memory to compute that hash and to look up country and city in a local GeoLite2 database. Event rows also store the page path, referrer, UTM parameters, screen size, language, browser and OS, approximate country and city, scroll depth, outbound link URLs, goal names and properties, performance timings, event type and time, and the session ID. Visitors' browsers also request web-vitals from jsDelivr, which sees their IP address and your site's origin.
+
+If your visitors are in the EU, the UK, or another region with consent or cookie rules, check your own obligations for the `sessionStorage` ID, the visitor hash, and the web-vitals request. Rules differ by country and by how you use the data, and Telemetry does not provide legal advice.
+
+To wait for consent before anything is stored or sent, add `data-manual-start` to the script tag:
+
+```html
+<script
+  defer
+  data-tenant-id="YOUR_TENANT_ID"
+  data-api-key="YOUR_API_KEY"
+  data-manual-start
+  src="https://your-telemetry-domain.com/analytics.js"
+></script>
+```
+
+Once the script has loaded, call `window.telemetry.start()` after the visitor consents. Until then the script writes nothing to `sessionStorage`, attaches no scroll or outbound listeners, and does not request web-vitals. It also sends no pageview; calls to `pageview()` and `goal()` do nothing before `start()`. Calling `start()` more than once is safe and starts tracking only on the first call. The first call records a pageview for the current URL, so in a single-page app call `pageview()` for later route changes as usual.

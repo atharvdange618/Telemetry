@@ -41,7 +41,7 @@
 | [x] | L14 | Privacy policy | Legal | 40 min |
 | [x] | L15 | Terms of service | Legal | 25 min |
 | [x] | L16 | MaxMind attribution | Legal | 10 min |
-| [ ] | L17 | Cookie consent and owner guidance | Legal | 20 min |
+| [x] | L17 | Cookie consent and owner guidance | Legal | 20 min |
 | [ ] | L18 | Broken documentation link | Content | 15 min |
 | [ ] | L19 | FAQ and landing copy | Content | 10 min |
 | [x] | L20 | Fonts | Performance | 25 min |
@@ -399,12 +399,14 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Store the sidebar state in `localStorage` instead of the `sidebar_state` cookie in `dashboard/src/components/ui/sidebar.tsx`.
-- [ ] Write the theme to `localStorage` only after the user toggles it in `dashboard/src/hooks/useDarkMode.ts`.
-- [ ] Add a "Consent and your visitors" section to `public/docs.md` explaining what is stored and that owners with EU or UK visitors should check their own obligations.
-- [ ] Add an opt-in mode to `public/analytics.js`, `data-manual-start`, with `window.telemetry.start()`, so owners can wait for consent before anything is stored or sent.
+- [x] Store the sidebar state in `localStorage` instead of the `sidebar_state` cookie in `dashboard/src/components/ui/sidebar.tsx`.
+- [x] Write the theme to `localStorage` only after the user toggles it in `dashboard/src/hooks/useDarkMode.ts`.
+- [x] Add a "Consent and your visitors" section to `public/docs.md` explaining what is stored and that owners with EU or UK visitors should check their own obligations.
+- [x] Add an opt-in mode to `public/analytics.js`, `data-manual-start`, with `window.telemetry.start()`, so owners can wait for consent before anything is stored or sent.
 
 **Done when:** A signed-out visit sets no cookies and writes nothing to storage. Tracker tests show manual-start mode stores and sends nothing until `start()`.
+
+**Local verification:** Both typechecks passed with 187 API tests and 167 dashboard tests; lint reported the three existing warnings. Tests cover a signed-out landing visit leaving cookies, `localStorage` and `sessionStorage` empty, theme loading without a storage write and writing only on toggle, sidebar state persisting in `localStorage` without a cookie, and manual-start mode sending and storing nothing until `start()`, with repeated calls to `start()` ignored.
 
 ---
 
