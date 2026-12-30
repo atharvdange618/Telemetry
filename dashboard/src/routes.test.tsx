@@ -79,7 +79,8 @@ afterEach(() => {
 describe("dashboard redirects", () => {
   it("sends /dashboard to the first site's overview", async () => {
     const router = renderAt("/dashboard");
-    await waitFor(() => expect(at(router)).toBe("/dashboard/s1/overview"));
+    expect(await screen.findByText("overview page", {}, { timeout: 4000 })).toBeTruthy();
+    expect(at(router)).toBe("/dashboard/s1/overview");
   });
 
   it("moves old ?tenant= links onto the path and keeps the rest", async () => {

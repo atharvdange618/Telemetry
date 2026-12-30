@@ -45,7 +45,7 @@
 | [x] | L18 | Broken documentation link | Content | 15 min |
 | [x] | L19 | FAQ and landing copy | Content | 10 min |
 | [x] | L20 | Fonts | Performance | 25 min |
-| [ ] | L21 | Page load speed | Performance | 60 min |
+| [x] | L21 | Page load speed | Performance | 60 min |
 | [ ] | L22 | Color contrast | Accessibility | 40 min |
 | [ ] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
 | [ ] | L24 | Mobile layout and tap targets | Mobile | 40 min |
@@ -468,13 +468,13 @@ These pages are drafts based on what the code collects. They are a starting poin
 - [x] Add a `HydrateFallback` so direct visits to lazy routes show a loading state.
 - [x] Update `routes.test.tsx` for lazy routes.
 - [x] Remove the opacity fade from the hero text so it paints at once.
-- [x] Re-measure the local production build. The 2.5s target was met, so prerendering can wait for the deployed measurement.
+- [x] Re-measure the local and deployed builds. Both met the 2.5s target, so the landing page needs no prerendering.
 
 **Done when:** Mobile LCP is under 2.5s as the median of 3 runs on the deployed site, CLS stays under 0.1, and landing page JavaScript is under 300 KB compressed.
 
 **Local verification:** Three mobile Lighthouse runs per local production build put median LCP at 2.95s before and 0.91s after, with CLS at 0 in all six runs. Vite reports 376.76 kB of gzipped landing JavaScript before and 152.46 kB after. Browse confirmed the hero displays without an animation, the landing page requests only the entry script, the privacy and terms pages load, and the signed-in Sites and Audience routes open. It also confirmed that an invalid share link shows its own error page. Both typechecks and all 359 tests passed. Dashboard lint reported three existing chart warnings.
 
-**Production verification pending:** The live baseline was 3.01s median LCP and 0 CLS across three mobile runs. Once L21 ships, repeat three runs against the deployed build before closing the tracker item.
+**Production verification:** Vercel served the split build from `d47545f`. Three mobile Lighthouse runs measured 1.13s, 0.92s, and 0.91s LCP, for a 0.92s median versus the live baseline of 3.01s. CLS was 0 in every run. The landing page transferred one JavaScript file at up to 156.5 kB compressed, including transfer overhead. Browse confirmed the hero displayed without an animation and both legal pages opened.
 
 ---
 
