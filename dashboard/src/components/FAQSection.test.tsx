@@ -11,4 +11,12 @@ describe("FAQSection", () => {
     expect(screen.getByRole("link", { name: "Contact us" }).getAttribute("href"))
       .toBe("mailto:atharvdange618@gmail.com");
   });
+
+  it("links the install answer to the integration guide", () => {
+    render(<FAQSection />);
+    expect(
+      screen.getByRole("link", { name: "integration guide" }).getAttribute("href"),
+    ).toBe(`${import.meta.env.VITE_API_URL}/docs.md`);
+    expect(screen.queryByText(/installation guides for popular platforms/)).toBeNull();
+  });
 });

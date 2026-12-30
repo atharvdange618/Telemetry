@@ -43,7 +43,7 @@
 | [x] | L16 | MaxMind attribution | Legal | 10 min |
 | [x] | L17 | Cookie consent and owner guidance | Legal | 20 min |
 | [x] | L18 | Broken documentation link | Content | 15 min |
-| [ ] | L19 | FAQ and landing copy | Content | 10 min |
+| [x] | L19 | FAQ and landing copy | Content | 10 min |
 | [x] | L20 | Fonts | Performance | 25 min |
 | [ ] | L21 | Page load speed | Performance | 60 min |
 | [ ] | L22 | Color contrast | Accessibility | 40 min |
@@ -430,10 +430,12 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Replace the "installation guides for popular platforms" claim in `FAQSection.tsx` with a link to the integration guide.
-- [ ] Reword the home meta description in `Home.tsx`, which says "without ... personal data" while the README says to treat the data as personal.
+- [x] Replace the "installation guides for popular platforms" claim in `FAQSection.tsx` with a link to the integration guide.
+- [x] Reword the home meta description in `Home.tsx`, which says "without ... personal data" while the README says to treat the data as personal.
 
 **Done when:** Landing copy matches what the product does.
+
+**Local verification:** Both typechecks passed with 187 API tests and 171 dashboard tests; lint reported the three existing warnings. FAQ tests check the install answer links to `${VITE_API_URL}/docs.md` and drops the platform guides claim, and a home test checks the meta description says "without cookies or cross-site tracking" and not "personal data".
 
 ---
 

@@ -47,7 +47,7 @@ export default function Home() {
       </a>
       <SEO
         title="Privacy-First Open-Source Web Analytics"
-        description="Telemetry is a cookieless, privacy-focused open-source analytics platform. See which pages people read and where they came from, without cookies or personal data."
+        description="Telemetry is a cookieless, privacy-focused open-source analytics platform. See which pages people read and where they came from, without cookies or cross-site tracking."
         keywords="analytics, web analytics, privacy-first, cookieless, open source, self-hosted, telemetry, visitor tracking"
         canonicalPath="/"
         schema={homeSchema}

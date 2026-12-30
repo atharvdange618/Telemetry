@@ -1,5 +1,7 @@
 import { OPERATOR } from "@/lib/legal";
 
+const DOCS_URL = `${import.meta.env.VITE_API_URL}/docs.md`;
+
 const faqs = [
   {
     question: "How is Telemetry different from Google Analytics?",
@@ -28,8 +30,21 @@ const faqs = [
   },
   {
     question: "How do I install it?",
-    answer:
-      "Add one script tag to your site. It's about 3KB gzipped and sends events in the background without cookies, so it won't block page loads. We provide installation guides for popular platforms and frameworks.",
+    answer: (
+      <>
+        Add one script tag to your site. It's about 3KB gzipped and sends events
+        in the background without cookies, so it won't block page loads. The{" "}
+        <a
+          href={DOCS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary hover:text-primary/80 transition-colors"
+        >
+          integration guide
+        </a>{" "}
+        covers the snippet, single-page apps, goals, and the API.
+      </>
+    ),
   },
   {
     question: "What about bot traffic?",
