@@ -161,7 +161,7 @@ export function FunnelSection({ tenantId, range }: FunnelSectionProps) {
         )}
 
         {hasNoData && (
-          <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-500 text-sm flex gap-3 items-start mt-4">
+          <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-warning-text text-sm flex gap-3 items-start mt-4">
             <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">No visitor data found for these steps</p>

@@ -46,7 +46,7 @@
 | [x] | L19 | FAQ and landing copy | Content | 10 min |
 | [x] | L20 | Fonts | Performance | 25 min |
 | [x] | L21 | Page load speed | Performance | 60 min |
-| [ ] | L22 | Color contrast | Accessibility | 40 min |
+| [x] | L22 | Color contrast | Accessibility | 40 min |
 | [ ] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
 | [ ] | L24 | Mobile layout and tap targets | Mobile | 40 min |
 | [ ] | L25 | Sitemap and robots.txt | SEO | 10 min |
@@ -484,12 +484,14 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Lighten dark mode `--muted-foreground` and darken light mode `--primary` in `index.css` until text reaches 4.5:1.
-- [ ] Add success and warning text tokens and use them in place of `text-green-500`, `text-red-500`, and `text-amber-600` in `StatCard.tsx`, `PerformanceSection.tsx`, `HeroSection.tsx`, `HowItWorksSection.tsx`, `SetupWarning.tsx`, and `FunnelSection.tsx`.
-- [ ] Stop using `text-muted-foreground/60` for readable text such as table headers.
-- [ ] Underline inline links such as "Contact us" in `FAQSection.tsx`.
+- [x] Lighten dark mode `--muted-foreground` and darken light mode `--primary` in `index.css` until text reaches 4.5:1.
+- [x] Add success and warning text tokens and use them in place of `text-green-500`, `text-red-500`, and `text-amber-600` in `StatCard.tsx`, `PerformanceSection.tsx`, `HeroSection.tsx`, `HowItWorksSection.tsx`, `SetupWarning.tsx`, and `FunnelSection.tsx`.
+- [x] Stop using `text-muted-foreground/60` for readable text such as table headers.
+- [x] Underline inline links such as "Contact us" in `FAQSection.tsx`.
 
 **Done when:** axe reports no contrast violations in light and dark mode on the landing page, every dashboard page, `/sites`, and a shared dashboard.
+
+**Local verification:** axe 4.14.1 reported zero color-contrast violations in Browse across the local production build in both themes, including the signed-in and signed-out landing page, all six dashboard views, Sites, and a shared dashboard. The one type of manual finding was the map zoom-out glyph. Its rendered colors measured 14.55:1 in both themes. Both typechecks, the dashboard build, and all 360 tests passed. Dashboard lint reported three existing chart warnings.
 
 ### L23. Labels, names, and keyboard access
 

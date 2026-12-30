@@ -86,7 +86,7 @@ export function HeroSection() {
                       <div key={stat.label} className="rounded-lg bg-secondary/50 p-3">
                         <div className="text-[10px] text-muted-foreground mb-1">{stat.label}</div>
                         <div className="text-lg font-semibold text-foreground font-mono">{stat.value}</div>
-                        <div className="text-[10px] text-green-500 font-mono">{stat.change}</div>
+                        <div className="text-[10px] text-success-text font-mono">{stat.change}</div>
                       </div>
                     ))}
                   </div>

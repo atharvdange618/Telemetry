@@ -38,7 +38,7 @@ const faqs = [
           href={DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 transition-colors"
+          className="text-primary underline underline-offset-2 hover:decoration-2"
         >
           integration guide
         </a>{" "}
@@ -86,7 +86,7 @@ export function FAQSection() {
           Still have questions?{" "}
           <a
             href={`mailto:${OPERATOR.email}`}
-            className="text-primary hover:text-primary/80 transition-colors"
+            className="text-primary underline underline-offset-2 hover:decoration-2"
           >
             Contact us
           </a>

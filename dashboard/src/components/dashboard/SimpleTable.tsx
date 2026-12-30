@@ -36,10 +36,10 @@ export function SimpleTable<T extends object>({
       <Table>
         <TableHeader className={isOverflowing ? "sticky top-0 bg-card z-10" : undefined}>
           <TableRow>
-            <TableHead className="text-xs uppercase tracking-wider text-muted-foreground/60">
+            <TableHead className="text-xs uppercase tracking-wider text-muted-foreground">
               {labelKey.charAt(0).toUpperCase() + labelKey.slice(1)}
             </TableHead>
-            <TableHead className="text-right text-xs uppercase tracking-wider text-muted-foreground/60">
+            <TableHead className="text-right text-xs uppercase tracking-wider text-muted-foreground">
               {valueLabel}
             </TableHead>
           </TableRow>

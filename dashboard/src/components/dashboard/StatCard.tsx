@@ -6,8 +6,8 @@ export function ChangeIndicator({ change }: { change: number }) {
     <span
       className={`inline-flex items-center gap-0.5 text-xs font-medium px-1.5 py-0.5 rounded-full font-mono ${
         change >= 0
-          ? "bg-green-500/10 text-green-500"
-          : "bg-red-500/10 text-red-500"
+          ? "bg-green-500/10 text-success-text"
+          : "bg-red-500/10 text-destructive"
       }`}
     >
       {change >= 0 ? "\u2191" : "\u2193"} {Math.abs(change)}%

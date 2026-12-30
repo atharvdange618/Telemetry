@@ -17,13 +17,13 @@ export function HowItWorksSection() {
             <span className="text-xs text-muted-foreground font-mono">index.html</span>
           </div>
           <div className="p-5 text-left overflow-x-auto">
-            <code className="text-sm md:text-base font-mono text-green-500/90">
+            <code className="text-sm md:text-base font-mono text-success-text">
               {'<script async defer src="https://usetelemetry.hogyoku.cloud/analytics.js" data-tenant-id="YOUR_TENANT_ID" data-api-key="YOUR_API_KEY"></script>'}
             </code>
           </div>
         </div>
 
-        <div className="mt-6 inline-flex items-center gap-2 text-sm text-green-500/80">
+        <div className="mt-6 inline-flex items-center gap-2 text-sm text-success-text">
           <div className="w-1.5 h-1.5 rounded-full bg-green-500/80" />
           That&rsquo;s it. You&rsquo;re now tracking privacy-friendly analytics.
         </div>

@@ -50,10 +50,10 @@ export function PerformanceSection({
                   : "poor";
             const color =
               status === "good"
-                ? "text-green-500"
+                ? "text-success-text"
                 : status === "needs-improvement"
-                  ? "text-yellow-500"
-                  : "text-red-500";
+                  ? "text-warning-text"
+                  : "text-destructive";
             const dotColor =
               status === "good"
                 ? "bg-green-500"
@@ -82,7 +82,7 @@ export function PerformanceSection({
                     {m.unit}
                   </span>
                 </p>
-                <p className="text-[10px] text-muted-foreground/60 mt-1">
+                <p className="text-[10px] text-muted-foreground mt-1">
                   p75 &middot; {m.data?.count || 0} samples
                 </p>
               </div>
