@@ -17,11 +17,11 @@ Put this in the HTML `<head>` of each public page you want to measure:
 ></script>
 ```
 
-Find your **Tenant ID** and **API Key** on the [Settings](/settings) page after signing in.
+Find your **Tenant ID** and **API Key** on the [Sites](/sites) page after signing in.
 
 ### 2. Add your domains
 
-On the [Settings](/settings) page, add every origin the script runs on. Telemetry rejects events from any other origin with a `403`.
+On the [Sites](/sites) page, add every origin the script runs on. Telemetry rejects events from any other origin with a `403`.
 
 - Add each variant you serve: `https://example.com` and `https://www.example.com` count as two origins.
 - For local testing, type the scheme and port: `http://localhost:3000`. A bare `localhost:3000` gets saved as `https://localhost:3000` and won't match.
@@ -279,7 +279,7 @@ The script sends events here. You only need this section to debug the script or 
 Content-Type: application/json
 ```
 
-`tenantId` must be the CUID from Settings. Fields not marked required are optional.
+`tenantId` must be the CUID from Sites. Fields not marked required are optional.
 
 **Body (pageview):** `hostname` and `path` required.
 

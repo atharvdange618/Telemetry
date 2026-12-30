@@ -72,7 +72,7 @@ Automatically capture scroll depth (max percentage) and clicks on outbound links
 To start tracking your website using the hosted service:
 
 1. Sign up/Log in at the Telemetry Dashboard: [usetelemetry.vercel.app](https://usetelemetry.vercel.app).
-2. Register a new site under **Settings** to receive your unique **Tenant ID**.
+2. Register a new site under **Sites** to receive your unique **Tenant ID**.
 3. Paste the snippet before the closing `</body>` tag on the public pages you want to measure. For sites with a signed-in app, follow the [internal page guidance](public/docs.md#keep-internal-pages-out-of-analytics).
 
 ```html

@@ -42,7 +42,7 @@
 | [x] | L15 | Terms of service | Legal | 25 min |
 | [x] | L16 | MaxMind attribution | Legal | 10 min |
 | [x] | L17 | Cookie consent and owner guidance | Legal | 20 min |
-| [ ] | L18 | Broken documentation link | Content | 15 min |
+| [x] | L18 | Broken documentation link | Content | 15 min |
 | [ ] | L19 | FAQ and landing copy | Content | 10 min |
 | [x] | L20 | Fonts | Performance | 25 min |
 | [ ] | L21 | Page load speed | Performance | 60 min |
@@ -418,11 +418,13 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Point the footer link at `${VITE_API_URL}/docs.md`, the maintained integration guide.
-- [ ] Update `public/docs.md` to say "Sites" and link to `/sites` instead of "Settings".
-- [ ] Update the README's "Register a new site under Settings" line.
+- [x] Point the footer link at `${VITE_API_URL}/docs.md`, the maintained integration guide.
+- [x] Update `public/docs.md` to say "Sites" and link to `/sites` instead of "Settings".
+- [x] Update the README's "Register a new site under Settings" line.
 
 **Done when:** Every link on the landing page resolves, checked by a test over the footer's links.
+
+**Local verification:** Both typechecks passed with 187 API tests and 169 dashboard tests; lint reported the three existing warnings. A new footer test checks every internal link matches a real route and every external link parses, and checks Documentation points at `${VITE_API_URL}/docs.md`. The local API serves `/docs.md` with a 200.
 
 ### L19. FAQ and landing copy
 

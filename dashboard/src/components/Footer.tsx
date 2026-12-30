@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+const DOCS_URL = `${import.meta.env.VITE_API_URL}/docs.md`;
+
 export function Footer() {
   return (
     <footer className="border-t border-border py-12 px-6 lg:px-8">
@@ -24,12 +26,14 @@ export function Footer() {
             >
               GitHub
             </a>
-            <Link
-              to="/docs"
+            <a
+              href={DOCS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               Documentation
-            </Link>
+            </a>
           </div>
 
           <div className="flex flex-col gap-2">
