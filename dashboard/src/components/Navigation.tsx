@@ -11,7 +11,7 @@ import { SignInNotice } from "./SignInNotice";
 export function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const navRef = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const signedIn = Boolean(useMe().data?.user);
 
   useEffect(() => {
@@ -23,9 +23,20 @@ export function Navigation() {
   }, []);
 
   return (
-    <>
+    <div
+      onKeyDown={(event) => {
+        if (mobileOpen && event.key === "Escape") {
+          event.preventDefault();
+          setMobileOpen(false);
+          menuButton.current?.focus();
+        }
+      }}
+      onBlur={(event) => {
+        if (mobileOpen && !event.currentTarget.contains(event.relatedTarget)) setMobileOpen(false);
+      }}
+    >
       <nav
-        ref={navRef}
+        aria-label="Primary navigation"
         className={cn(
           "fixed left-1/2 -translate-x-1/2 z-50 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
           isScrolled
@@ -36,7 +47,7 @@ export function Navigation() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 rounded-lg bg-primary/10 flex items-center justify-center">
-              <img src="/logo.svg" alt="Telemetry" className="h-5 w-5" />
+              <img src="/logo.svg" alt="" className="h-5 w-5" />
             </div>
             <Link
               to="/"
@@ -90,9 +101,13 @@ export function Navigation() {
             </div>
 
             <button
+              ref={menuButton}
+              type="button"
               className="md:hidden p-1.5 text-foreground hover:bg-secondary rounded-lg transition-colors"
-              onClick={() => setMobileOpen(!mobileOpen)}
+              onClick={() => setMobileOpen((open) => !open)}
               aria-label="Toggle menu"
+              aria-expanded={mobileOpen}
+              aria-controls={mobileOpen ? "landing-mobile-menu" : undefined}
             >
               {mobileOpen ? (
                 <X className="h-5 w-5" />
@@ -110,7 +125,7 @@ export function Navigation() {
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="absolute top-0 left-0 right-0 glass-strong border-b border-border px-6 pt-24 pb-6">
+          <nav id="landing-mobile-menu" aria-label="Mobile navigation" className="absolute top-0 left-0 right-0 glass-strong border-b border-border px-6 pt-24 pb-6">
             <div className="flex flex-col gap-1">
               <a
                 href="#features"
@@ -151,9 +166,9 @@ export function Navigation() {
               </div>
               {!signedIn && <SignInNotice className="mt-3 text-right" />}
             </div>
-          </div>
+          </nav>
         </div>
       )}
-    </>
+    </div>
   );
 }

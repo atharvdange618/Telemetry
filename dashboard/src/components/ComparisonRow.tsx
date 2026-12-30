@@ -1,4 +1,5 @@
 import { Check, X } from "lucide-react";
+import { useId } from "react";
 
 const features = [
   { name: "No cookies", telemetry: true, analytics: false },
@@ -13,10 +14,12 @@ const features = [
 ];
 
 export function ComparisonSection() {
+  const titleId = useId();
+
   return (
     <section className="py-24 px-6 lg:px-8 border-t border-border/50">
       <div className="max-w-3xl mx-auto">
-        <h2 className="font-heading text-3xl md:text-4xl text-foreground mb-4 text-balance text-center">
+        <h2 id={titleId} className="font-heading text-3xl md:text-4xl text-foreground mb-4 text-balance text-center">
           Telemetry vs. Google Analytics
         </h2>
         <p className="text-muted-foreground text-lg mb-12 text-center max-w-xl mx-auto">
@@ -24,35 +27,32 @@ export function ComparisonSection() {
         </p>
 
         <div className="rounded-2xl border border-border bg-card overflow-hidden">
-          <div className="grid grid-cols-3 text-sm font-medium text-muted-foreground border-b border-border">
-            <div className="px-6 py-4">Feature</div>
-            <div className="px-6 py-4 text-center text-primary">Telemetry</div>
-            <div className="px-6 py-4 text-center">Google Analytics</div>
-          </div>
-          {features.map((f, i) => (
-            <div
-              key={f.name}
-              className={`grid grid-cols-3 text-sm ${
-                i < features.length - 1 ? "border-b border-border/50" : ""
-              }`}
-            >
-              <div className="px-6 py-3.5 text-foreground">{f.name}</div>
-              <div className="px-6 py-3.5 flex justify-center">
-                {f.telemetry ? (
-                  <Check className="w-4 h-4 text-green-500" />
-                ) : (
-                  <X className="w-4 h-4 text-red-500/60" />
-                )}
-              </div>
-              <div className="px-6 py-3.5 flex justify-center">
-                {f.analytics ? (
-                  <Check className="w-4 h-4 text-green-500" />
-                ) : (
-                  <X className="w-4 h-4 text-red-500/60" />
-                )}
-              </div>
-            </div>
-          ))}
+          <table aria-labelledby={titleId} className="w-full table-fixed text-sm">
+            <thead>
+              <tr className="text-muted-foreground border-b border-border">
+                <th scope="col" className="px-6 py-4 text-left font-medium">Feature</th>
+                <th scope="col" className="px-6 py-4 text-center font-medium text-primary">Telemetry</th>
+                <th scope="col" className="px-6 py-4 text-center font-medium">Google Analytics</th>
+              </tr>
+            </thead>
+            <tbody>
+              {features.map((feature) => (
+                <tr key={feature.name} className="border-b border-border/50 last:border-0">
+                  <th scope="row" className="px-6 py-3.5 text-left font-normal text-foreground">{feature.name}</th>
+                  {[feature.telemetry, feature.analytics].map((included, column) => (
+                    <td key={column} className="px-6 py-3.5 text-center">
+                      {included ? (
+                        <Check aria-hidden="true" className="mx-auto w-4 h-4 text-success-text" />
+                      ) : (
+                        <X aria-hidden="true" className="mx-auto w-4 h-4 text-destructive" />
+                      )}
+                      <span className="sr-only">{included ? "Yes" : "No"}</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </section>

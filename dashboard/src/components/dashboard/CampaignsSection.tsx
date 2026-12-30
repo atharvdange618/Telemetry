@@ -19,6 +19,7 @@ export function CampaignsSection({
         </CardHeader>
         <CardContent>
           <SimpleTable
+            title="Top Campaigns"
             data={data?.campaigns || []}
             labelKey="campaign"
             valueKey="views"
@@ -35,6 +36,7 @@ export function CampaignsSection({
         </CardHeader>
         <CardContent>
           <SimpleTable
+            title="Top Mediums"
             data={data?.mediums || []}
             labelKey="medium"
             valueKey="views"

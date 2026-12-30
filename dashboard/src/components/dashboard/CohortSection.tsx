@@ -52,7 +52,7 @@ export function CohortSection({ queryParams, enabled }: CohortSectionProps) {
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5" />
             Cohort Retention
-            <InfoTooltip content="Shows how many visitors come back week after week. Each row is a group of people who first visited in that week. The percentages show what portion returned in following weeks - higher means people keep coming back." />
+            <InfoTooltip label="cohort retention" content="Shows how many visitors come back week after week. Each row is a group of people who first visited in that week. The percentages show what portion returned in following weeks - higher means people keep coming back." />
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -71,7 +71,7 @@ export function CohortSection({ queryParams, enabled }: CohortSectionProps) {
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5" />
             Cohort Retention
-            <InfoTooltip content="Shows how many visitors come back week after week. Each row is a group of people who first visited in that week. The percentages show what portion returned in following weeks - higher means people keep coming back." />
+            <InfoTooltip label="cohort retention" content="Shows how many visitors come back week after week. Each row is a group of people who first visited in that week. The percentages show what portion returned in following weeks - higher means people keep coming back." />
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -91,54 +91,52 @@ export function CohortSection({ queryParams, enabled }: CohortSectionProps) {
         <CardTitle className="flex items-center gap-2">
           <Users className="h-5 w-5" />
           Cohort Retention
-          <InfoTooltip content="Shows how many visitors come back week after week. Each row is a group of people who first visited in that week. The percentages show what portion returned in following weeks - higher means people keep coming back." />
+          <InfoTooltip label="cohort retention" content="Shows how many visitors come back week after week. Each row is a group of people who first visited in that week. The percentages show what portion returned in following weeks - higher means people keep coming back." />
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-28">Cohort</TableHead>
-                <TableHead className="text-right w-20">Users</TableHead>
-                {weeks.map((_, i) => (
-                  <TableHead key={i} className="text-center w-16">
-                    Week {i}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {cohorts.map((row: CohortData) => {
-                const total = row.totalVisitors;
-                return (
-                  <TableRow key={row.cohort}>
-                    <TableCell className="font-mono text-sm">
-                      {row.cohort}
-                    </TableCell>
-                    <TableCell className="text-right text-sm">
-                      {total.toLocaleString()}
-                    </TableCell>
-                    {weeks.map((week, i) => {
-                      const val = row[week];
-                      const count = typeof val === "number" ? val : 0;
-                      const pct =
-                        total > 0 ? Math.round((count / total) * 100) : 0;
-                      return (
-                        <TableCell
-                          key={i}
-                          className={`text-center text-xs font-medium ${getRetentionColor(pct)}`}
-                        >
-                          {pct}%
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <Table scrollLabel="Cohort retention">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-28">Cohort</TableHead>
+              <TableHead className="text-right w-20">Users</TableHead>
+              {weeks.map((_, i) => (
+                <TableHead key={i} className="text-center w-16">
+                  Week {i}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {cohorts.map((row: CohortData) => {
+              const total = row.totalVisitors;
+              return (
+                <TableRow key={row.cohort}>
+                  <TableCell className="font-mono text-sm">
+                    {row.cohort}
+                  </TableCell>
+                  <TableCell className="text-right text-sm">
+                    {total.toLocaleString()}
+                  </TableCell>
+                  {weeks.map((week, i) => {
+                    const val = row[week];
+                    const count = typeof val === "number" ? val : 0;
+                    const pct =
+                      total > 0 ? Math.round((count / total) * 100) : 0;
+                    return (
+                      <TableCell
+                        key={i}
+                        className={`text-center text-xs font-medium ${getRetentionColor(pct)}`}
+                      >
+                        {pct}%
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
         <p className="text-xs text-muted-foreground mt-3">
           Shows weekly retention for the last 8 cohorts. Each cell shows the
           percentage of users who returned that week.

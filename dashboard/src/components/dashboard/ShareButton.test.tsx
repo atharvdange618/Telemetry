@@ -42,7 +42,9 @@ describe("ShareButton", () => {
     openShare("browser=Chrome");
 
     expect(screen.getByText("Viewers see only this period (last 7 days) and these filters (browser: Chrome).")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "30d" }));
+    expect(screen.getByRole("button", { name: "7d", pressed: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "30d", pressed: false }));
+    expect(screen.getByRole("button", { name: "30d", pressed: true })).toBeTruthy();
     expect(screen.getByText(/Viewers see only this period \(last 30 days\)/)).toBeTruthy();
   });
 
@@ -59,7 +61,9 @@ describe("ShareButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Create Link" }));
 
-    expect(await screen.findByDisplayValue(shareUrl)).toBeTruthy();
+    const url = await screen.findByRole<HTMLInputElement>("textbox", { name: "Share URL" });
+    expect(url.value).toBe(shareUrl);
+    expect(url.readOnly).toBe(true);
     expect(fetchMock).toHaveBeenCalledWith(
       "/backend/api/share-links",
       expect.objectContaining({ body: JSON.stringify({ tenantId: "site-1", config: link.config }) }),
@@ -70,7 +74,7 @@ describe("ShareButton", () => {
     const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
     vi.stubGlobal("fetch", fetchMock);
     openShare("");
-    const input = screen.getByPlaceholderText("Label (optional)") as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Link label (optional)" });
     expect(input.maxLength).toBe(100);
 
     fireEvent.keyDown(input, { key: "Enter" });

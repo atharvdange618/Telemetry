@@ -2,11 +2,22 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  scrollLabel,
+  containerClassName,
+  ...props
+}: React.ComponentProps<"table"> & { scrollLabel: string; containerClassName?: string }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      role="region"
+      aria-label={scrollLabel}
+      tabIndex={0}
+      className={cn(
+        "relative w-full overflow-auto focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
+        containerClassName
+      )}
     >
       <table
         data-slot="table"

@@ -25,7 +25,7 @@ export function AnalyticsChart({ data, title, tooltip }: AnalyticsChartProps) {
       <CardHeader className="flex flex-row items-center gap-2">
         <TrendingUp className="h-4 w-4 text-muted-foreground/60" />
         <CardTitle className="text-base">{title}</CardTitle>
-        {tooltip && <InfoTooltip content={tooltip} />}
+        {tooltip && <InfoTooltip label={title} content={tooltip} />}
       </CardHeader>
       <CardContent className="pl-2">
         <AreaChart data={chartData} xDataKey="date" style={{ height: 280 }}>

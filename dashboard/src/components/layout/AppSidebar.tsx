@@ -40,7 +40,7 @@ export function AppSidebar({ tenants, activeSiteId }: AppSidebarProps) {
   const activeSite = tenants.find((t) => t.id === activeSiteId);
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" role="complementary" aria-label="Dashboard sidebar">
       <SidebarHeader>
         <SiteSwitcher
           tenants={tenants}

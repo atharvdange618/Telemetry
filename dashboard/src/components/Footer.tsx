@@ -9,7 +9,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 items-start">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 rounded-lg bg-primary/10 flex items-center justify-center">
-              <img src="/logo.svg" alt="Telemetry" className="h-5 w-5" />
+              <img src="/logo.svg" alt="" className="h-5 w-5" />
             </div>
             <Link to="/" className="text-base font-semibold text-foreground tracking-tight">
               Telemetry

@@ -1,7 +1,7 @@
 import { VectorMap } from "@react-jvectormap/core";
 import { worldMill } from "@react-jvectormap/world";
 import type { LocationsResponse } from "@/lib/types/dashboard.types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 function resolveCSS(variable: string): string {
   return getComputedStyle(document.documentElement)
@@ -213,6 +213,7 @@ interface LocationMapProps {
 }
 
 export function LocationMap({ data }: LocationMapProps) {
+  const container = useRef<HTMLDivElement>(null);
   const [colors, setColors] = useState({
     muted: "#334155",
     primary: "#06b6d4",
@@ -234,6 +235,30 @@ export function LocationMap({ data }: LocationMapProps) {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    // The map library renders its zoom controls as clickable divs.
+    const controls = container.current?.querySelectorAll<HTMLElement>(
+      ".jvectormap-zoomin, .jvectormap-zoomout",
+    );
+    const activate = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat && event.currentTarget instanceof HTMLElement) {
+        event.currentTarget.click();
+      }
+    };
+
+    controls?.forEach((control) => {
+      control.tabIndex = 0;
+      control.setAttribute("role", "button");
+      control.setAttribute("aria-label", control.classList.contains("jvectormap-zoomin") ? "Zoom in" : "Zoom out");
+      control.classList.add("focus-visible:outline-2", "focus-visible:outline-ring", "focus-visible:outline-offset-2");
+      control.addEventListener("keydown", activate);
+    });
+
+    return () => controls?.forEach((control) => control.removeEventListener("keydown", activate));
+  }, []);
+
   const mapData: { [key: string]: number } = {};
   const codeToName: Record<string, string> = {};
   data?.locations.forEach((item) => {
@@ -245,7 +270,7 @@ export function LocationMap({ data }: LocationMapProps) {
   });
 
   return (
-    <div style={{ width: "100%", height: "360px" }}>
+    <div ref={container} style={{ width: "100%", height: "360px" }}>
       <VectorMap
         map={worldMill}
         backgroundColor="transparent"

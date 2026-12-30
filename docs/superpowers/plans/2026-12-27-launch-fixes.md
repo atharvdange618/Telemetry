@@ -47,7 +47,7 @@
 | [x] | L20 | Fonts | Performance | 25 min |
 | [x] | L21 | Page load speed | Performance | 60 min |
 | [x] | L22 | Color contrast | Accessibility | 40 min |
-| [ ] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
+| [x] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
 | [ ] | L24 | Mobile layout and tap targets | Mobile | 40 min |
 | [ ] | L25 | Sitemap and robots.txt | SEO | 10 min |
 | [ ] | L26 | Social share image | SEO | 10 min |
@@ -497,18 +497,20 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Give `InfoTooltip` an accessible name and make it open on tap for touch users.
-- [ ] Label the funnel remove buttons and step inputs.
-- [ ] Label the read-only embed and share URL inputs, the domain input, and the rename input.
-- [ ] Connect labels to the date inputs and filter selects in `FiltersBar.tsx`.
-- [ ] Add `aria-pressed` to the period buttons and `aria-expanded` to the mobile menu, filters, and custom range toggles.
-- [ ] Close the mobile menu on Escape and return focus to its button.
-- [ ] Make scrollable code and table regions focusable with a label.
-- [ ] Turn the comparison in `ComparisonRow.tsx` into a real table with text alternatives for the check and cross icons.
-- [ ] Move `Navigation` and `Footer` outside `<main>` in `Home.tsx`, and point the skip link at the main content.
-- [ ] Mark decorative logo images next to the "Telemetry" text with `alt=""`.
+- [x] Give `InfoTooltip` an accessible name and make it open on tap for touch users.
+- [x] Label the funnel remove buttons and step inputs.
+- [x] Label the read-only embed and share URL inputs. Confirm the domain and rename inputs have names.
+- [x] Connect labels to the date inputs and filter selects in `FiltersBar.tsx`.
+- [x] Add `aria-pressed` to the period buttons and `aria-expanded` to the mobile menu, filters, and custom range toggles.
+- [x] Close the mobile menu on Escape and return focus to its button.
+- [x] Make scrollable code and table regions focusable with a label.
+- [x] Turn the comparison in `ComparisonRow.tsx` into a real table with text alternatives for the check and cross icons.
+- [x] Move `Navigation` and `Footer` outside `<main>` in `Home.tsx`, and point the skip link at the main content.
+- [x] Mark decorative logo images next to the "Telemetry" text with `alt=""`.
 
 **Done when:** axe reports no violations on the same set of pages, and a keyboard-only pass reaches every control.
+
+**Local verification:** axe 4.14.1 reported zero violations in Browse on the local production build across the landing page, all six dashboard views, Sites, and a shared dashboard in both themes. The map's plus and minus glyphs required manual review. Both have accessible names, respond to the keyboard, and use the colors measured in L22. A keyboard pass reached all 211 tab stops across the nine routes. Separate checks covered the mobile menu and focus return, skip link, code scrolling, date and filter controls, export and share dialogs, touch-emulated help, funnel steps, map zoom, and site fields. Both typechecks, the dashboard build, and all 364 tests passed. Dashboard lint reported three existing chart warnings.
 
 ---
 

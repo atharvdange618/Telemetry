@@ -122,6 +122,7 @@ export function ShareButton({
             <div className="flex gap-2">
               <Input
                 readOnly
+                aria-label="Share URL"
                 value={getShareUrl(createdLink.token)}
                 className="font-mono text-xs"
               />
@@ -146,6 +147,7 @@ export function ShareButton({
           <div className="space-y-4">
             <Input
               placeholder="Label (optional)"
+              aria-label="Link label (optional)"
               maxLength={100}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
@@ -154,12 +156,13 @@ export function ShareButton({
               }}
             />
             <div className="space-y-2">
-              <label className="text-sm font-medium">Time Period</label>
-              <div className="flex rounded-full border border-border bg-muted/30 p-0.5">
+              <p className="text-sm font-medium">Time Period</p>
+              <div role="group" aria-label="Share period" className="flex rounded-full border border-border bg-muted/30 p-0.5">
                 {(["24h", "7d", "30d", "90d"] as const).map((p) => (
                   <button
                     key={p}
                     type="button"
+                    aria-pressed={period === p}
                     onClick={() => setPeriod(p)}
                     className={`flex-1 px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ${
                       period === p

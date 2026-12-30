@@ -37,7 +37,7 @@ export function StatCard({
           <CardTitle className="text-sm font-medium text-muted-foreground">
             {title}
           </CardTitle>
-          {tooltip && <InfoTooltip content={tooltip} />}
+          {tooltip && <InfoTooltip label={title} content={tooltip} />}
         </div>
         <div className="p-1.5 rounded-lg bg-primary/8">
           <Icon className="h-3.5 w-3.5 text-primary/70" />

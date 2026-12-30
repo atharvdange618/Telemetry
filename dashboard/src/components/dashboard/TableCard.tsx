@@ -47,6 +47,7 @@ export function TableCard<T extends object>({
       </CardHeader>
       <CardContent>
         <SimpleTable
+          title={title}
           data={limit ? data.slice(0, limit) : data}
           labelKey={labelKey}
           valueKey={valueKey}

@@ -36,10 +36,12 @@ export function StatsToolbar({
 }: StatsToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex rounded-full border border-border bg-muted/30 p-0.5">
+      <div role="group" aria-label="Dashboard period" className="flex rounded-full border border-border bg-muted/30 p-0.5">
         {PERIODS.map((p) => (
           <button
             key={p}
+            type="button"
+            aria-pressed={period === p && !customRange}
             onClick={() => onSetPeriod(p)}
             className={`h-7 px-3 text-xs font-medium rounded-full transition-all duration-200 ${
               period === p && !customRange
@@ -56,6 +58,8 @@ export function StatsToolbar({
         variant={customRange ? "default" : "outline"}
         size="sm"
         onClick={onToggleCustomRange}
+        aria-expanded={customRange}
+        aria-controls={customRange ? "dashboard-date-range" : undefined}
         className="h-8"
       >
         Custom
@@ -67,6 +71,8 @@ export function StatsToolbar({
         onClick={onToggleFilters}
         className="gap-1 h-8"
         aria-label="Filters"
+        aria-expanded={showFilters}
+        aria-controls={showFilters ? "dashboard-filters" : undefined}
         title="Filters"
       >
         <Filter className="h-3.5 w-3.5" />

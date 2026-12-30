@@ -122,7 +122,7 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
             No share links yet. Create one from the dashboard.
           </p>
         ) : (
-          <Table>
+          <Table scrollLabel="Share links">
             <TableHeader>
               <TableRow>
                 <TableHead>Label</TableHead>

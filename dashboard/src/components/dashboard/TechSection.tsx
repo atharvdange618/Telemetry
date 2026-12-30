@@ -71,6 +71,7 @@ export function TechSection({
         </CardHeader>
         <CardContent>
           <SimpleTable
+            title="Browsers"
             data={browsers?.browsers || []}
             labelKey="browser"
             valueKey="percentage"
@@ -87,6 +88,7 @@ export function TechSection({
         </CardHeader>
         <CardContent>
           <SimpleTable
+            title="Operating Systems"
             data={os?.operatingSystems || []}
             labelKey="os"
             valueKey="percentage"
@@ -103,6 +105,7 @@ export function TechSection({
         </CardHeader>
         <CardContent>
           <SimpleTable
+            title="Languages"
             data={languages?.languages || []}
             labelKey="language"
             valueKey="percentage"

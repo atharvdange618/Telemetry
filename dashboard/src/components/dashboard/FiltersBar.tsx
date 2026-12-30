@@ -53,17 +53,19 @@ export function FiltersBar({
   return (
     <>
       {customRange && (
-        <div className="flex flex-wrap items-center gap-3 mb-4 p-3 rounded-xl border border-border bg-card">
-          <span className="text-sm text-muted-foreground">From:</span>
+        <div id="dashboard-date-range" className="flex flex-wrap items-center gap-3 mb-4 p-3 rounded-xl border border-border bg-card">
+          <label htmlFor="dashboard-start-date" className="text-sm text-muted-foreground">From:</label>
           <input
+            id="dashboard-start-date"
             type="date"
             value={startDate}
             max={endDate || today}
             onChange={(e) => onSetStartDate(e.target.value)}
             className="px-3 py-1 text-sm rounded-lg border border-border bg-background"
           />
-          <span className="text-sm text-muted-foreground">To:</span>
+          <label htmlFor="dashboard-end-date" className="text-sm text-muted-foreground">To:</label>
           <input
+            id="dashboard-end-date"
             type="date"
             value={endDate}
             min={startDate}
@@ -75,11 +77,12 @@ export function FiltersBar({
       )}
 
       {show && (
-        <div className="flex flex-wrap items-center gap-3 mb-4 p-3 rounded-xl border border-border bg-card">
+        <div id="dashboard-filters" className="flex flex-wrap items-center gap-3 mb-4 p-3 rounded-xl border border-border bg-card">
           <span className="text-sm font-medium text-muted-foreground">
             Filters:
           </span>
           <select
+            aria-label="Browser"
             value={segments.browser || ""}
             onChange={(e) => onSetSegment("browser", e.target.value)}
             className="px-2 py-1 text-sm rounded-lg border border-border bg-background"
@@ -92,6 +95,7 @@ export function FiltersBar({
             ))}
           </select>
           <select
+            aria-label="Operating system"
             value={segments.os || ""}
             onChange={(e) => onSetSegment("os", e.target.value)}
             className="px-2 py-1 text-sm rounded-lg border border-border bg-background"
@@ -104,6 +108,7 @@ export function FiltersBar({
             ))}
           </select>
           <select
+            aria-label="Country"
             value={segments.country || ""}
             onChange={(e) => onSetSegment("country", e.target.value)}
             className="px-2 py-1 text-sm rounded-lg border border-border bg-background"
@@ -116,6 +121,7 @@ export function FiltersBar({
             ))}
           </select>
           <select
+            aria-label="Language"
             value={segments.language || ""}
             onChange={(e) => onSetSegment("language", e.target.value)}
             className="px-2 py-1 text-sm rounded-lg border border-border bg-background"
@@ -128,6 +134,7 @@ export function FiltersBar({
             ))}
           </select>
           <select
+            aria-label="Device"
             value={segments.device || ""}
             onChange={(e) => onSetSegment("device", e.target.value)}
             className="px-2 py-1 text-sm rounded-lg border border-border bg-background"

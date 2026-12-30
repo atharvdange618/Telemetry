@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import Home from "./Home";
@@ -35,5 +35,29 @@ describe("Home", () => {
       ?.getAttribute("content");
     expect(description).toContain("without cookies or cross-site tracking");
     expect(description).not.toMatch(/personal data/i);
+  });
+
+  it("exposes a main landmark, a skip link, and a readable comparison table", () => {
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const main = screen.getByRole("main");
+    expect(screen.getByRole("link", { name: "Skip to content" }).getAttribute("href")).toBe(`#${main.id}`);
+    expect(main.tabIndex).toBe(-1);
+    expect(main.contains(screen.getByRole("navigation", { name: "Primary navigation" }))).toBe(false);
+    expect(main.contains(screen.getByRole("contentinfo"))).toBe(false);
+    expect(screen.getByRole("region", { name: "Tracking code example" }).tabIndex).toBe(0);
+
+    const table = within(screen.getByRole("table", { name: "Telemetry vs. Google Analytics" }));
+    expect(table.getByRole("columnheader", { name: "Google Analytics" })).toBeTruthy();
+    const row = within(table.getByRole("row", { name: "No cookies Yes No" }));
+    expect(row.getByRole("cell", { name: "Yes" })).toBeTruthy();
+    expect(row.getByRole("cell", { name: "No" })).toBeTruthy();
   });
 });

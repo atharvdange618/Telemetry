@@ -94,7 +94,7 @@ export function FunnelSection({ tenantId, range }: FunnelSectionProps) {
         <CardTitle className="flex items-center gap-2">
           <Filter className="h-5 w-5" />
           Funnel Analysis
-          <InfoTooltip content="Track how many visitors complete each step of a journey (e.g. Homepage → Pricing → Signup → Checkout). Enter the page paths in order, and see where people drop off." />
+          <InfoTooltip label="funnel analysis" content="Track how many visitors complete each step of a journey (e.g. Homepage → Pricing → Signup → Checkout). Enter the page paths in order, and see where people drop off." />
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -105,6 +105,7 @@ export function FunnelSection({ tenantId, range }: FunnelSectionProps) {
                 {i + 1}
               </div>
               <Input
+                aria-label={`Step ${i + 1} path`}
                 placeholder="/path (e.g., /signup)"
                 value={step}
                 onChange={(e) => updateStep(i, e.target.value)}
@@ -115,6 +116,7 @@ export function FunnelSection({ tenantId, range }: FunnelSectionProps) {
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label={`Remove step ${i + 1}`}
                 className="h-9 w-9 shrink-0"
                 onClick={() => removeStep(i)}
                 disabled={steps.length <= 2}

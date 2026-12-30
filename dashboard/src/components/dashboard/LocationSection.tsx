@@ -43,6 +43,7 @@ export function LocationSection({
         </CardHeader>
         <CardContent>
           <SimpleTable
+            title="Top Countries"
             data={data?.locations || []}
             labelKey="country"
             valueKey="views"

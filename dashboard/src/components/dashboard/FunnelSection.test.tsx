@@ -17,7 +17,7 @@ function renderFunnel(tenantId = "site-1") {
 }
 
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-const inputs = () => screen.getAllByPlaceholderText("/path (e.g., /signup)");
+const inputs = () => screen.getAllByRole("textbox", { name: /^Step \d+ path$/ });
 
 afterEach(() => {
   cleanup();
@@ -31,6 +31,15 @@ describe("FunnelSection", () => {
     expect(inputs()).toHaveLength(10);
     expect(button("Add Step").disabled).toBe(true);
     expect(screen.getByText("A funnel can have up to 10 steps.")).toBeTruthy();
+  });
+
+  it("names the controls for each step as steps are added or removed", () => {
+    renderFunnel();
+    fireEvent.click(button("Add Step"));
+    expect(screen.getByRole("textbox", { name: "Step 3 path" })).toBeTruthy();
+    fireEvent.click(button("Remove step 3"));
+    expect(screen.queryByRole("textbox", { name: "Step 3 path" })).toBeNull();
+    expect(button("Remove step 2").disabled).toBe(true);
   });
 
   it("explains why Analyze is disabled", () => {

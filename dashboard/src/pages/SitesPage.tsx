@@ -368,6 +368,7 @@ const SitesPage = () => {
                 <div className="flex gap-2">
                   <Input
                     readOnly
+                    aria-label={`Embed script for ${tenant.name}`}
                     value={getEmbedScript(tenant)}
                     className="font-mono text-xs"
                   />

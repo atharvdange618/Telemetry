@@ -36,7 +36,7 @@ export function PerformanceSection({
         <CardTitle className="text-base">
           Performance (Core Web Vitals)
         </CardTitle>
-        <InfoTooltip content="These measure how fast and stable your website feels to visitors. Google uses these scores to rank websites in search results." />
+        <InfoTooltip label="Core Web Vitals" content="These measure how fast and stable your website feels to visitors. Google uses these scores to rank websites in search results." />
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6">
@@ -71,7 +71,7 @@ export function PerformanceSection({
                     {m.label}
                   </p>
                   {metricTooltips[m.label] && (
-                    <InfoTooltip content={metricTooltips[m.label]} />
+                    <InfoTooltip label={m.label} content={metricTooltips[m.label]} />
                   )}
                 </div>
                 <p
