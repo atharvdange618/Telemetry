@@ -1,20 +1,7 @@
 import { Navigate, type RouteObject } from "react-router-dom";
-import { AppLayout } from "./components/layout/AppLayout";
-import { StatsLayout } from "./components/layout/StatsLayout";
-import { DashboardIndexRedirect } from "./components/layout/DashboardIndexRedirect";
 import { ProtectedRoute } from "./components/layout/ProtectedRoute";
 import { ToOverview } from "./components/layout/ToOverview";
-import OverviewPage from "./pages/dashboard/OverviewPage";
-import ContentPage from "./pages/dashboard/ContentPage";
-import SourcesPage from "./pages/dashboard/SourcesPage";
-import AudiencePage from "./pages/dashboard/AudiencePage";
-import ConversionsPage from "./pages/dashboard/ConversionsPage";
-import PerformancePage from "./pages/dashboard/PerformancePage";
-import SharedDashboardPage from "./pages/SharedDashboardPage";
-import SitesPage from "./pages/SitesPage";
 import Home from "./pages/Home";
-import PrivacyPage from "./pages/PrivacyPage";
-import TermsPage from "./pages/TermsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import RouteErrorPage from "./pages/RouteErrorPage";
 
@@ -22,6 +9,11 @@ import RouteErrorPage from "./pages/RouteErrorPage";
 export const routes: RouteObject[] = [
   {
     errorElement: <RouteErrorPage />,
+    HydrateFallback: () => (
+      <div role="status" className="grid min-h-dvh place-items-center bg-background text-sm text-muted-foreground">
+        Loading page
+      </div>
+    ),
     children: [
       {
         path: "/",
@@ -29,38 +21,41 @@ export const routes: RouteObject[] = [
       },
       {
         path: "/privacy",
-        element: <PrivacyPage />,
+        lazy: async () => ({ Component: (await import("./pages/PrivacyPage")).default }),
       },
       {
         path: "/terms",
-        element: <TermsPage />,
+        lazy: async () => ({ Component: (await import("./pages/TermsPage")).default }),
       },
       {
         path: "/shared/:token",
-        element: <SharedDashboardPage />,
+        lazy: async () => ({ Component: (await import("./pages/SharedDashboardPage")).default }),
       },
       {
         element: <ProtectedRoute />,
         children: [
-          { path: "/dashboard", element: <DashboardIndexRedirect /> },
           {
-            element: <AppLayout />,
+            path: "/dashboard",
+            lazy: async () => ({ Component: (await import("./components/layout/DashboardIndexRedirect")).DashboardIndexRedirect }),
+          },
+          {
+            lazy: async () => ({ Component: (await import("./components/layout/AppLayout")).AppLayout }),
             children: [
               {
                 path: "/dashboard/:siteId",
-                element: <StatsLayout />,
+                lazy: async () => ({ Component: (await import("./components/layout/StatsLayout")).StatsLayout }),
                 children: [
                   { index: true, element: <ToOverview /> },
-                  { path: "overview", element: <OverviewPage /> },
-                  { path: "content", element: <ContentPage /> },
-                  { path: "sources", element: <SourcesPage /> },
-                  { path: "audience", element: <AudiencePage /> },
-                  { path: "conversions", element: <ConversionsPage /> },
-                  { path: "performance", element: <PerformancePage /> },
+                  { path: "overview", lazy: async () => ({ Component: (await import("./pages/dashboard/OverviewPage")).default }) },
+                  { path: "content", lazy: async () => ({ Component: (await import("./pages/dashboard/ContentPage")).default }) },
+                  { path: "sources", lazy: async () => ({ Component: (await import("./pages/dashboard/SourcesPage")).default }) },
+                  { path: "audience", lazy: async () => ({ Component: (await import("./pages/dashboard/AudiencePage")).default }) },
+                  { path: "conversions", lazy: async () => ({ Component: (await import("./pages/dashboard/ConversionsPage")).default }) },
+                  { path: "performance", lazy: async () => ({ Component: (await import("./pages/dashboard/PerformancePage")).default }) },
                   { path: "*", element: <ToOverview /> },
                 ],
               },
-              { path: "/sites", element: <SitesPage /> },
+              { path: "/sites", lazy: async () => ({ Component: (await import("./pages/SitesPage")).default }) },
               { path: "/settings", element: <Navigate to="/sites" replace /> },
             ],
           },

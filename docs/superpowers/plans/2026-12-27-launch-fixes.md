@@ -464,13 +464,17 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Lazy-load the dashboard, sites, shared, and legal routes in `routes.tsx` with React Router's `lazy`, keeping `Home` eager.
-- [ ] Add a `HydrateFallback` so direct visits to lazy routes show a loading state.
-- [ ] Update `routes.test.tsx` for lazy routes.
-- [ ] Remove the opacity fade from the hero text so it paints at once.
-- [ ] Re-measure. If mobile LCP is still above 2.5s, prerender the landing page to static HTML at build time.
+- [x] Lazy-load the dashboard, sites, shared, and legal routes in `routes.tsx` with React Router's `lazy`, keeping `Home` eager.
+- [x] Add a `HydrateFallback` so direct visits to lazy routes show a loading state.
+- [x] Update `routes.test.tsx` for lazy routes.
+- [x] Remove the opacity fade from the hero text so it paints at once.
+- [x] Re-measure the local production build. The 2.5s target was met, so prerendering can wait for the deployed measurement.
 
 **Done when:** Mobile LCP is under 2.5s as the median of 3 runs on the deployed site, CLS stays under 0.1, and landing page JavaScript is under 300 KB compressed.
+
+**Local verification:** Three mobile Lighthouse runs per local production build put median LCP at 2.95s before and 0.91s after, with CLS at 0 in all six runs. Vite reports 376.76 kB of gzipped landing JavaScript before and 152.46 kB after. Browse confirmed the hero displays without an animation, the landing page requests only the entry script, the privacy and terms pages load, and the signed-in Sites and Audience routes open. It also confirmed that an invalid share link shows its own error page. Both typechecks and all 359 tests passed. Dashboard lint reported three existing chart warnings.
+
+**Production verification pending:** The live baseline was 3.01s median LCP and 0 CLS across three mobile runs. Once L21 ships, repeat three runs against the deployed build before closing the tracker item.
 
 ---
 

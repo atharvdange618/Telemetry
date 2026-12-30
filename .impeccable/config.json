@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist sans",
+        "files": [
+          "dashboard/src/index.css"
+        ],
+        "createdAt": "2026-12-30T16:30:51.644Z",
+        "reason": "L20 deliberately self-hosts the existing Geist Sans face and verifies its font transfer size."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "files": [
+          "dashboard/src/index.css"
+        ],
+        "createdAt": "2026-12-30T16:30:51.731Z",
+        "reason": "L20 deliberately self-hosts the existing Geist Mono face and verifies its font transfer size."
+      }
+    ]
+  }
+}

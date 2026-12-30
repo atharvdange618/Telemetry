@@ -22,7 +22,7 @@ vi.mock("./pages/dashboard/SourcesPage", () => ({ default: () => null }));
 vi.mock("./pages/dashboard/AudiencePage", () => ({ default: () => null }));
 vi.mock("./pages/dashboard/ConversionsPage", () => ({ default: () => null }));
 vi.mock("./pages/dashboard/PerformancePage", () => ({ default: () => null }));
-vi.mock("./pages/SharedDashboardPage", () => ({ default: () => null }));
+vi.mock("./pages/SharedDashboardPage", () => ({ default: () => <p>shared dashboard</p> }));
 vi.mock("./pages/SitesPage", () => ({
   default: () => {
     if (crashSites) throw new Error("private crash");
@@ -191,14 +191,21 @@ describe("not found and error pages", () => {
     }
   });
 
-  it("shows a loading state while the session is checked", () => {
+  it("keeps a loading state while the session is checked after the route loads", async () => {
     fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}));
     renderAt("/sites");
-    expect(screen.getByRole("status").textContent).toContain("Loading your dashboard");
+    expect(await screen.findByText("Loading your dashboard")).toBeTruthy();
   });
 });
 
 describe("other routes", () => {
+  it("shows the initial loading state on a direct visit to a lazy route", async () => {
+    renderAt("/shared/example-token");
+    expect(screen.getByRole("status").textContent).toBe("Loading page");
+    expect(await screen.findByText("shared dashboard")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("opens /privacy for a signed-out visitor", async () => {
     signedIn = false;
     const router = renderAt("/privacy");
