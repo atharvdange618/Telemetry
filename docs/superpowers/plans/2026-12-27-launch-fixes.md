@@ -40,7 +40,7 @@
 | [x] | L13 | Destructive actions | Product | 20 min |
 | [x] | L14 | Privacy policy | Legal | 40 min |
 | [x] | L15 | Terms of service | Legal | 25 min |
-| [ ] | L16 | MaxMind attribution | Legal | 10 min |
+| [x] | L16 | MaxMind attribution | Legal | 10 min |
 | [ ] | L17 | Cookie consent and owner guidance | Legal | 20 min |
 | [ ] | L18 | Broken documentation link | Content | 15 min |
 | [ ] | L19 | FAQ and landing copy | Content | 10 min |
@@ -387,9 +387,11 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Add "This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com." to `Footer.tsx` and under the map in `LocationSection.tsx`.
+- [x] Add "This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com." to `Footer.tsx` and under the map in `LocationSection.tsx`.
 
 **Done when:** The attribution shows on the landing page, the Audience page, and shared dashboards.
+
+**Local verification:** Component tests confirm the attribution text and MaxMind link render in `Footer` and `LocationSection`. In Helium against the local stack, the attribution appeared on the landing page, the Audience page, and a shared dashboard link. Both typechecks passed with 184 API tests and 159 dashboard tests; lint reported the three existing warnings.
 
 ### L17. Cookie consent and owner guidance
 

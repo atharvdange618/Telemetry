@@ -52,6 +52,18 @@ export function Footer() {
             &copy; {new Date().getFullYear()} Telemetry
           </div>
         </div>
+        <p className="mt-8 text-xs text-muted-foreground">
+          This product includes GeoLite2 data created by MaxMind, available from{" "}
+          <a
+            href="https://www.maxmind.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4 hover:text-foreground transition-colors"
+          >
+            https://www.maxmind.com
+          </a>
+          .
+        </p>
       </div>
     </footer>
   );

@@ -20,6 +20,18 @@ export function LocationSection({
         </CardHeader>
         <CardContent>
           <LocationMap data={data} />
+          <p className="mt-2 text-xs text-muted-foreground">
+            This product includes GeoLite2 data created by MaxMind, available from{" "}
+            <a
+              href="https://www.maxmind.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4 hover:text-foreground transition-colors"
+            >
+              https://www.maxmind.com
+            </a>
+            .
+          </p>
         </CardContent>
       </Card>
       <Card className="transition-all duration-300 hover:border-border/20">
