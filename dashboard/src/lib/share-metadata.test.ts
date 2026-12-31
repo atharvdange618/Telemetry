@@ -9,6 +9,26 @@ const metaContent = (attr: string, key: string): string | undefined =>
   html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`))?.[1];
 
 describe("share metadata", () => {
+  it("ships structured data in the initial HTML", () => {
+    const markup = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    expect(markup).toBeDefined();
+    const schema: unknown = JSON.parse(markup ?? "");
+    expect(schema).toEqual({
+      "@context": "https://schema.org",
+      "@graph": [
+        expect.objectContaining({
+          "@type": "WebApplication",
+          operatingSystem: "Any operating system with a modern web browser",
+        }),
+        expect.objectContaining({
+          "@type": "Organization",
+          logo: `${HOST}/icon-512.png`,
+        }),
+      ],
+    });
+    expect(markup).not.toMatch(/"(softwareVersion|aggregateRating|review|ratingValue)"/);
+  });
+
   it("uses absolute production URLs for the share image", () => {
     expect(metaContent("property", "og:image")).toBe(`${HOST}/og-image.png`);
     expect(metaContent("name", "twitter:image")).toBe(`${HOST}/og-image.png`);

@@ -51,8 +51,8 @@
 | [x] | L24 | Mobile layout and tap targets | Mobile | 40 min |
 | [x] | L25 | Sitemap and robots.txt | SEO | 10 min |
 | [x] | L26 | Social share image | SEO | 10 min |
-| [ ] | L27 | Favicon and app icons | SEO | 15 min |
-| [ ] | L28 | Structured data | SEO | 10 min |
+| [x] | L27 | Favicon and app icons | SEO | 15 min |
+| [x] | L28 | Structured data | SEO | 10 min |
 | [ ] | L29 | Landing page analytics | Analytics | 30 min |
 | [ ] | C01 | Remove dead code and unused packages | Cleanup | 20 min |
 | [ ] | C02 | Final launch re-audit | Verification | 30 min |
@@ -567,18 +567,22 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Done when:** Each icon URL returns an image content type in production.
 
-**Local verification:** The local production build served all five icon URLs with HTTP 200 and image content types. The manifest returned HTTP 200 with `application/manifest+json`. The ICO decoded at 16, 32, and 48 pixels. The 180, 192, and 512 pixel PNGs have opaque backgrounds. Both typechecks, the dashboard build, 187 root tests, and 203 dashboard tests passed. Dashboard lint reported three existing chart warnings. The tracker row stays open until the production URLs pass after deployment.
+**Local verification:** The local production build served all five icon URLs with HTTP 200 and image content types. The manifest returned HTTP 200 with `application/manifest+json`. The ICO decoded at 16, 32, and 48 pixels. The 180, 192, and 512 pixel PNGs have opaque backgrounds. Both typechecks, the dashboard build, 187 root tests, and 203 dashboard tests passed. Dashboard lint reported three existing chart warnings.
+
+**Production verification:** After deploying `27f22db`, the homepage linked the manifest, all five icon URLs returned HTTP 200 with image content types, and the manifest returned HTTP 200 with `application/manifest+json`.
 
 ### L28. Structured data
 
 **Steps**
 
-- [ ] Remove the wrong `softwareVersion` and correct `operatingSystem` in `Home.tsx`.
-- [ ] Use a PNG logo for `Organization`.
-- [ ] Move the JSON-LD into `dashboard/index.html` so crawlers see it without running JavaScript.
-- [ ] Don't add ratings. Google's software rich result needs real reviews, which don't exist yet.
+- [x] Remove the wrong `softwareVersion` and correct `operatingSystem` for the web app.
+- [x] Use a PNG logo for `Organization`.
+- [x] Move the JSON-LD into `dashboard/index.html` so crawlers see it without running JavaScript.
+- [x] Don't add ratings. Google's software rich result needs real reviews, which don't exist yet.
 
 **Done when:** The markup passes the Schema.org validator.
+
+**Local verification:** The Schema.org validator found WebApplication and Organization in the built HTML with zero errors and warnings. The organization uses the existing 512px PNG. Both typechecks, the dashboard build, 187 root tests, and 204 dashboard tests passed. The first dashboard run failed on a navigation test. The full rerun passed with four workers. Lint reported three existing chart warnings.
 
 ---
 

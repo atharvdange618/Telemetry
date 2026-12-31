@@ -9,34 +9,6 @@ import { Navigation } from "@/components/Navigation";
 import { SEO } from "@/components/SEO";
 
 export default function Home() {
-  const homeSchema = [
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "Telemetry",
-      "operatingSystem": "All",
-      "applicationCategory": "BusinessApplication",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "description": "Privacy-focused, open-source analytics platform. Cookieless by design, self-hosted, one line of code.",
-      "softwareVersion": "2.0.0",
-      "applicationSubCategory": "Web Analytics"
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "Telemetry",
-      "url": window.location.origin,
-      "logo": `${window.location.origin}/logo.svg`,
-      "sameAs": [
-        "https://github.com/atharvdange618/Telemetry"
-      ]
-    }
-  ];
-
   return (
     <>
       <a
@@ -50,7 +22,6 @@ export default function Home() {
         description="Telemetry is a cookieless, privacy-focused open-source analytics platform. See which pages people read and where they came from, without cookies or cross-site tracking."
         keywords="analytics, web analytics, privacy-first, cookieless, open source, self-hosted, telemetry, visitor tracking"
         canonicalPath="/"
-        schema={homeSchema}
       />
       <Navigation />
       <main id="main-content" tabIndex={-1} className="min-h-screen">
