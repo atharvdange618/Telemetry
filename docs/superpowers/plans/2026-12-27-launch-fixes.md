@@ -53,7 +53,7 @@
 | [x] | L26 | Social share image | SEO | 10 min |
 | [x] | L27 | Favicon and app icons | SEO | 15 min |
 | [x] | L28 | Structured data | SEO | 10 min |
-| [ ] | L29 | Landing page analytics | Analytics | 30 min |
+| [x] | L29 | Landing page analytics | Analytics | 30 min |
 | [ ] | C01 | Remove dead code and unused packages | Cleanup | 20 min |
 | [ ] | C02 | Final launch re-audit | Verification | 30 min |
 
@@ -598,12 +598,14 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 - [x] Add a `data-paths` allowlist to `public/analytics.js`, so the tracker sends nothing on paths outside it. This keeps client-side navigation into `/dashboard` untracked.
 - [x] Add optional `VITE_TELEMETRY_TENANT_ID` and `VITE_TELEMETRY_API_KEY` env vars. Load the tracker only in production when both are set.
-- [ ] **Needs Atharv:** Create a site for the landing page, allow `https://usetelemetry.vercel.app`, and set both vars in Vercel.
+- [x] Create a site for the landing page, allow `https://usetelemetry.vercel.app`, and set both vars in Vercel.
 - [x] Disclose this in the privacy policy and allow the needed origins in the CSP.
 
 **Done when:** A visit to `/?utm_source=test` shows up with that UTM source, and navigating to `/dashboard` sends no events.
 
-**Local verification:** Tracker tests captured a landing pageview with `utmSource: test` and suppressed pageview, goal, outbound, scroll, and performance events after switching to `/dashboard`. A direct visit to an excluded path also left session storage untouched. The tracker loads only on an initial homepage visit in a production build with both ingestion values and the API origin set. Deploy the API tracker update before enabling the dashboard settings. The live campaign and network checks wait on site setup and deployment.
+**Local verification:** Tracker tests captured a landing pageview with `utmSource: test` and suppressed pageview, goal, outbound, scroll, and performance events after switching to `/dashboard`. A direct visit to an excluded path also left session storage untouched. The tracker loads only on an initial homepage visit in a production build with both ingestion values and the API origin set.
+
+**Production verification:** The API tracker from `ef17c37` went live before enabling the two Vercel production variables. In Helium through Browse, the plain UTM URL redirected to `/`. Encoding the first letter as `/?%75tm_source=test` preserved the parameter and sent one landing pageview with `utmSource: test`. The tracking API returned HTTP 201, and the Telemetry Landing Page Sources report showed one view for `test`. The same network capture recorded no additional tracking POSTs after clicking through to `/dashboard` and reaching the overview.
 
 ---
 
