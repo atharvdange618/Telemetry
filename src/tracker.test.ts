@@ -16,13 +16,14 @@ type TelemetryApi = {
   start: () => void;
 };
 
-function loadTracker(options: { manualStart?: boolean } = {}) {
+function loadTracker(options: { manualStart?: boolean; paths?: string; path?: string; search?: string } = {}) {
   const sent: SentEvent[] = [];
   const listeners: Record<string, Listener[]> = {};
   const scripts: { onload?: Listener }[] = [];
   const sessionStore = new Map<string, string>();
   const sessionWrites: [string, string][] = [];
   let outboundClick: ClickListener | undefined;
+  const location = { hostname: "site.test", pathname: options.path ?? "/post", search: options.search ?? "" };
 
   const ctx: Record<string, unknown> = {
     URL,
@@ -35,7 +36,7 @@ function loadTracker(options: { manualStart?: boolean } = {}) {
         sessionWrites.push([key, value]);
       },
     },
-    location: { hostname: "site.test", pathname: "/post", search: "" },
+    location,
     screen: { width: 1920, height: 1080 },
     pageYOffset: 0,
     performance: { getEntriesByType: () => [], getEntriesByName: () => [] },
@@ -57,6 +58,7 @@ function loadTracker(options: { manualStart?: boolean } = {}) {
         getAttribute: (name: string) => {
           if (name === "data-tenant-id") return "ctenant00000000000000001";
           if (name === "data-manual-start") return options.manualStart ? "" : null;
+          if (name === "data-paths") return options.paths ?? null;
           return null;
         },
       },
@@ -82,8 +84,41 @@ function loadTracker(options: { manualStart?: boolean } = {}) {
   const ofType = (type: string) => sent.filter((e) => e.type === type);
   const clickLink = (href: string) => outboundClick?.({ target: { closest: () => ({ href }) } });
   const telemetry = ctx.telemetry as TelemetryApi;
-  return { ctx, fire, sent, ofType, scripts, clickLink, sessionWrites, telemetry };
+  return { ctx, fire, sent, ofType, scripts, clickLink, sessionWrites, telemetry, location };
 }
+
+describe("tracker path allowlist", () => {
+  it("does not initialize on excluded paths", () => {
+    const { sent, scripts, sessionWrites } = loadTracker({ paths: "/", path: "/dashboard" });
+    expect(sent).toHaveLength(0);
+    expect(scripts).toHaveLength(0);
+    expect(sessionWrites).toHaveLength(0);
+  });
+
+  it("captures landing campaign tags and blocks every event after navigation", () => {
+    const { ctx, fire, sent, scripts, clickLink, telemetry, location } = loadTracker({
+      paths: "/, /about",
+      path: "/",
+      search: "?utm_source=test",
+    });
+    expect(sent).toEqual([expect.objectContaining({ type: "pageview", path: "/", utmSource: "test" })]);
+    ctx.pageYOffset = 500;
+    fire("scroll");
+    ctx.webVitals = {
+      onLCP: (capture: (metric: { name: string; value: number }) => void) =>
+        capture({ name: "LCP", value: 300 }),
+      onCLS: () => {},
+      onINP: () => {},
+    };
+    scripts[0].onload?.();
+    location.pathname = "/dashboard";
+    telemetry.pageview();
+    telemetry.goal("signup");
+    clickLink("https://other.test/news");
+    fire("pagehide");
+    expect(sent).toHaveLength(1);
+  });
+});
 
 describe("tracker manual start", () => {
   it("stores and sends nothing until start() is called", () => {

@@ -86,6 +86,11 @@ export default function PrivacyPage() {
           <li>A sign-in cookie keeps you logged in for up to 7 days.</li>
           <li>A short-lived cookie protects the GitHub sign-in step.</li>
           <li>Your theme and sidebar preferences are saved in your browser.</li>
+          <li>
+            When landing page analytics is enabled, Telemetry stores a random session ID in
+            sessionStorage. It measures landing page visits, campaign tags, outbound clicks,
+            scroll depth, and performance. The dashboard is outside this tracking scope.
+          </li>
         </ul>
       </LegalSection>
 

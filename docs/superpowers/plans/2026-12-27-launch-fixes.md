@@ -596,12 +596,14 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Add a `data-paths` allowlist to `public/analytics.js`, so the tracker sends nothing on paths outside it. This keeps client-side navigation into `/dashboard` untracked.
-- [ ] Add optional `VITE_TELEMETRY_TENANT_ID` and `VITE_TELEMETRY_API_KEY` env vars. Load the tracker only in production when both are set.
+- [x] Add a `data-paths` allowlist to `public/analytics.js`, so the tracker sends nothing on paths outside it. This keeps client-side navigation into `/dashboard` untracked.
+- [x] Add optional `VITE_TELEMETRY_TENANT_ID` and `VITE_TELEMETRY_API_KEY` env vars. Load the tracker only in production when both are set.
 - [ ] **Needs Atharv:** Create a site for the landing page, allow `https://usetelemetry.vercel.app`, and set both vars in Vercel.
-- [ ] Disclose this in the privacy policy and allow the needed origins in the CSP.
+- [x] Disclose this in the privacy policy and allow the needed origins in the CSP.
 
 **Done when:** A visit to `/?utm_source=test` shows up with that UTM source, and navigating to `/dashboard` sends no events.
+
+**Local verification:** Tracker tests captured a landing pageview with `utmSource: test` and suppressed pageview, goal, outbound, scroll, and performance events after switching to `/dashboard`. A direct visit to an excluded path also left session storage untouched. The tracker loads only on an initial homepage visit in a production build with both ingestion values and the API origin set. Deploy the API tracker update before enabling the dashboard settings. The live campaign and network checks wait on site setup and deployment.
 
 ---
 

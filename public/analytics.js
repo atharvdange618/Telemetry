@@ -10,6 +10,14 @@
 
   var apiKey = scriptEl.getAttribute("data-api-key") || "";
   var manualStart = scriptEl.getAttribute("data-manual-start") !== null;
+  var paths = scriptEl.getAttribute("data-paths");
+  var allowedPaths = paths === null ? null : paths.split(",").map(function (path) {
+    return path.trim();
+  });
+
+  function isAllowedPath() {
+    return allowedPaths === null || allowedPaths.indexOf(window.location.pathname) !== -1;
+  }
 
   var scriptOrigin = scriptEl.src
     ? new URL(scriptEl.src).origin
@@ -109,6 +117,7 @@
   // request finish after the page unloads, the way a beacon would.
   var warned = false;
   function sendEvent(payload) {
+    if (!isAllowedPath()) return;
     fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -205,6 +214,7 @@
   var scrollMarkers = { 25: false, 50: false, 75: false, 100: false };
 
   function trackScrollDepth() {
+    if (!isAllowedPath()) return;
     var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
     var docHeight =
       document.documentElement.scrollHeight -
@@ -216,7 +226,7 @@
 
   var scrollSent = false;
   function sendScrollDepth() {
-    if (!started) return;
+    if (!started || !isAllowedPath()) return;
     if (maxScroll > 0 && !scrollSent) {
       scrollSent = true;
       sendEvent({
@@ -271,7 +281,7 @@
         webVitals.onINP(collectMetric);
 
         var sendMetrics = function () {
-          if (perfSent) return;
+          if (perfSent || !isAllowedPath()) return;
           perfSent = true;
 
           if (Object.keys(perfData).length > 0) {
@@ -306,7 +316,7 @@
 
   // --- Start ---
   function start() {
-    if (started) return;
+    if (started || !isAllowedPath()) return;
     started = true;
     sessionId = getSessionId();
 

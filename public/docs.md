@@ -406,6 +406,8 @@ The script sets no cookies and writes nothing to `localStorage`. In the visitor'
 
 If your visitors are in the EU, the UK, or another region with consent or cookie rules, check your own obligations for the `sessionStorage` ID, the visitor hash, and the web-vitals request. Rules differ by country and by how you use the data, and Telemetry does not provide legal advice.
 
+Use `data-paths="/, /pricing"` to restrict tracking to those exact pathnames. Query strings and fragments do not affect matching. With no `data-paths` attribute, the tracker allows every path.
+
 To wait for consent before anything is stored or sent, add `data-manual-start` to the script tag:
 
 ```html

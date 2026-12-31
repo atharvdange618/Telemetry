@@ -15,7 +15,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://usetelemetry.hogyoku.cloud; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' https://usetelemetry.hogyoku.cloud https://cdn.jsdelivr.net; img-src 'self' data: https://avatars.githubusercontent.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://usetelemetry.hogyoku.cloud; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         }
       ]
     },

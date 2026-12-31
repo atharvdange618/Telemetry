@@ -27,6 +27,7 @@ describe("Vercel headers", () => {
     const policy = headersFor("/((?!backend/).*)")["Content-Security-Policy"];
     expect(policy?.split("; ")).toEqual([
       "default-src 'self'",
+      "script-src 'self' https://usetelemetry.hogyoku.cloud https://cdn.jsdelivr.net",
       "img-src 'self' data: https://avatars.githubusercontent.com",
       "style-src 'self' 'unsafe-inline'",
       "connect-src 'self' https://usetelemetry.hogyoku.cloud",
