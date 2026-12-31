@@ -50,7 +50,7 @@
 | [x] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
 | [x] | L24 | Mobile layout and tap targets | Mobile | 40 min |
 | [x] | L25 | Sitemap and robots.txt | SEO | 10 min |
-| [ ] | L26 | Social share image | SEO | 10 min |
+| [x] | L26 | Social share image | SEO | 10 min |
 | [ ] | L27 | Favicon and app icons | SEO | 15 min |
 | [ ] | L28 | Structured data | SEO | 10 min |
 | [ ] | L29 | Landing page analytics | Analytics | 30 min |
@@ -550,11 +550,13 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Use absolute URLs for `og:image` and `twitter:image` in `dashboard/index.html`, and add `og:url`, `og:image:width`, `og:image:height`, `og:image:alt`, and a static canonical link.
-- [ ] Make `SEO.tsx` reuse that static canonical link.
-- [ ] Regenerate the image at 1200x630 after L20 and L22, since the current one shows fallback fonts.
+- [x] Use absolute URLs for `og:image` and `twitter:image` in `dashboard/index.html`, and add `og:url`, `og:image:width`, `og:image:height`, `og:image:alt`, and a static canonical link.
+- [x] Make `SEO.tsx` reuse that static canonical link.
+- [x] Regenerate the image at 1200x630 after L20 and L22, since the current one shows fallback fonts.
 
 **Done when:** The raw HTML contains an absolute image URL and a link preview tool renders the image.
+
+**Local verification:** The built `dashboard/dist/index.html` has `https://usetelemetry.vercel.app/og-image.png` for `og:image` and `twitter:image`, plus `og:url`, `og:image:width`, `og:image:height`, `og:image:alt`, and a static canonical link to the production homepage. `SEO.tsx` updates that existing canonical link instead of adding a second one; in the local production build, `/` and `/privacy` each kept one canonical link with the matching path. The new `og-image.png` is a 1200x630 screenshot of the current light landing page with Geist Sans loaded, captured without the sign-in notice that clipped at the bottom edge. New tests in `share-metadata.test.ts` and `SEO.test.tsx` cover the static tags, PNG dimensions, canonical reuse, and fallback creation. Both typechecks, the dashboard build, 187 root tests, and 199 dashboard tests passed. Dashboard lint reported the same three existing chart warnings. The live link preview check waits on deployment.
 
 ### L27. Favicon and app icons
 

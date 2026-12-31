@@ -77,10 +77,10 @@ export const SEO: React.FC<SEOProps> = ({
     setMetaTag("name", "twitter:description", description);
     setMetaTag("name", "twitter:image", absoluteOgImage);
 
-    let canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (!canonicalLink) {
-      canonicalLink = document.createElement("link");
-      canonicalLink.setAttribute("rel", "canonical");
+    const staticCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const canonicalLink = staticCanonical ?? document.createElement("link");
+    if (!staticCanonical) {
+      canonicalLink.rel = "canonical";
       document.head.appendChild(canonicalLink);
     }
     canonicalLink.setAttribute("href", currentUrl);

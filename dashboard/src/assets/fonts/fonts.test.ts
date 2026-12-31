@@ -15,7 +15,10 @@ function byteSize(dataUrl: string): number {
 
 describe("fonts", () => {
   it("loads no stylesheets from other origins", () => {
-    expect(html).not.toMatch(/<link[^>]+href="https?:/);
+    const externalLinks = (html.match(/<link[^>]+>/g) ?? []).filter(
+      (tag) => /href="https?:/.test(tag) && !/rel="canonical"/.test(tag),
+    );
+    expect(externalLinks).toEqual([]);
   });
 
   it("preloads the sans font", () => {
