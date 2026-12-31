@@ -54,7 +54,7 @@
 | [x] | L27 | Favicon and app icons | SEO | 15 min |
 | [x] | L28 | Structured data | SEO | 10 min |
 | [x] | L29 | Landing page analytics | Analytics | 30 min |
-| [ ] | C01 | Remove dead code and unused packages | Cleanup | 20 min |
+| [x] | C01 | Remove dead code and unused packages | Cleanup | 20 min |
 | [ ] | C02 | Final launch re-audit | Verification | 30 min |
 
 Total estimate is about 16 hours. The earlier 6 to 8 hour figure covered only the 19 failures at a lighter level of detail.
@@ -615,12 +615,14 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Delete `dashboard/src/components/Docs/`, `DocsContent.tsx`, `DocsNavigation.tsx`, `OnPageNavigation.tsx`, `CodeBlock.tsx`, and `dashboard/src/hooks/useScrollSpy.ts`.
-- [ ] Delete `dashboard/src/components/ui/form.tsx`.
-- [ ] Uninstall unused dashboard packages: `recharts`, `react-hook-form`, `@hookform/resolvers`, `zod`, `@visx/geo`, `@visx/gradient`, `@visx/zoom`, `d3-geo`, `topojson-client`, `@types/geojson`, and `react-use-measure`. Confirm each is unused before removing it.
-- [ ] Uninstall `chalk` from the API.
+- [x] Delete `dashboard/src/components/Docs/`, `DocsContent.tsx`, `DocsNavigation.tsx`, `OnPageNavigation.tsx`, `CodeBlock.tsx`, and `dashboard/src/hooks/useScrollSpy.ts`.
+- [x] Delete `dashboard/src/components/ui/form.tsx`.
+- [x] Uninstall unused dashboard packages: `recharts`, `react-hook-form`, `@hookform/resolvers`, `zod`, `@visx/geo`, `@visx/gradient`, `@visx/zoom`, `d3-geo`, `topojson-client`, `@types/geojson`, and `react-use-measure`. Confirm each is unused before removing it.
+- [x] Uninstall `chalk` from the API.
 
 **Done when:** Both builds pass after removal.
+
+**Local verification:** Both builds and typechecks passed. All 189 API tests and 204 dashboard tests passed. Dashboard lint reported three existing chart warnings. Removing Recharts exposed the active time-series chart's indirect dependency on `@types/d3-array`. The dashboard now declares those types as a dev dependency.
 
 ### C02. Final launch re-audit
 
