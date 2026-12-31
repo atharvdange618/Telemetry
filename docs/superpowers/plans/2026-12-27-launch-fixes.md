@@ -49,7 +49,7 @@
 | [x] | L22 | Color contrast | Accessibility | 40 min |
 | [x] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
 | [x] | L24 | Mobile layout and tap targets | Mobile | 40 min |
-| [ ] | L25 | Sitemap and robots.txt | SEO | 10 min |
+| [x] | L25 | Sitemap and robots.txt | SEO | 10 min |
 | [ ] | L26 | Social share image | SEO | 10 min |
 | [ ] | L27 | Favicon and app icons | SEO | 15 min |
 | [ ] | L28 | Structured data | SEO | 10 min |
@@ -538,11 +538,13 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] List `https://usetelemetry.vercel.app/`, `/privacy`, and `/terms` in `dashboard/public/sitemap.xml`.
-- [ ] Rewrite `robots.txt` to allow `/`, disallow `/backend/`, and reference the sitemap. Leave `/dashboard`, `/sites`, and `/shared` crawlable so crawlers can see their `noindex`.
-- [ ] Add an `X-Robots-Tag: noindex` header for `/dashboard`, `/sites`, and `/shared` in `vercel.json`.
+- [x] List `https://usetelemetry.vercel.app/`, `/privacy`, and `/terms` in `dashboard/public/sitemap.xml`.
+- [x] Rewrite `robots.txt` to allow `/`, disallow `/backend/`, and reference the sitemap. Leave `/dashboard`, `/sites`, and `/shared` crawlable so crawlers can see their `noindex`.
+- [x] Add an `X-Robots-Tag: noindex` header for `/dashboard`, `/sites`, and `/shared` in `vercel.json`.
 
 **Done when:** Both files reference only live URLs on the production host.
+
+**Local verification:** The sitemap lists only `https://usetelemetry.vercel.app/`, `/privacy`, and `/terms`. `robots.txt` allows `/`, disallows `/backend/`, points to `https://usetelemetry.vercel.app/sitemap.xml`, and leaves `/dashboard`, `/sites`, and `/shared` crawlable. `vercel.json` sends `X-Robots-Tag: noindex` on `/dashboard/:path*`, `/sites`, and the existing `/shared/:path*` rule. New assertions in `vercel-headers.test.ts` cover the headers, robots rules, and sitemap URLs. Both typechecks, the dashboard build, 187 root tests, and 194 dashboard tests passed. The production build copied both files into `dist/`. Dashboard lint reported the same three existing chart warnings.
 
 ### L26. Social share image
 

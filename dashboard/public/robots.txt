@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
-Allow: /docs
-Disallow: /dashboard
-Disallow: /settings
-Disallow: /login
-Disallow: /api/
+Disallow: /backend/
+
+Sitemap: https://usetelemetry.vercel.app/sitemap.xml

@@ -1,6 +1,10 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import config from "../../vercel.json";
 import viteConfig from "../../vite.config";
+
+const HOST = "https://usetelemetry.vercel.app";
 
 const headersFor = (source: string): Record<string, string> =>
   Object.fromEntries(
@@ -32,10 +36,31 @@ describe("Vercel headers", () => {
     ]);
   });
 
-  it("hides the referrer on shared pages", () => {
+  it("hides the referrer and indexes nothing on shared pages", () => {
     const sources = config.headers.map((rule) => rule.source);
     expect(sources.indexOf("/shared/:path*")).toBeGreaterThan(sources.indexOf("/(.*)"));
-    expect(headersFor("/shared/:path*")).toEqual({ "Referrer-Policy": "no-referrer" });
+    expect(headersFor("/shared/:path*")).toEqual({
+      "Referrer-Policy": "no-referrer",
+      "X-Robots-Tag": "noindex",
+    });
+  });
+
+  it("sends noindex on private app pages", () => {
+    expect(headersFor("/dashboard/:path*")).toEqual({ "X-Robots-Tag": "noindex" });
+    expect(headersFor("/sites")).toEqual({ "X-Robots-Tag": "noindex" });
+  });
+
+  it("keeps private app pages crawlable so crawlers see the noindex tag", () => {
+    const robots = readFileSync(new URL("../../public/robots.txt", import.meta.url), "utf8");
+    expect(robots).toContain("User-agent: *\nAllow: /\nDisallow: /backend/\n");
+    expect(robots).toContain(`Sitemap: ${HOST}/sitemap.xml`);
+    expect(robots).not.toMatch(/Disallow: \/(?:dashboard|sites|shared)/);
+  });
+
+  it("lists only live production pages in the sitemap", () => {
+    const sitemap = readFileSync(new URL("../../public/sitemap.xml", import.meta.url), "utf8");
+    const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+    expect(urls).toEqual([`${HOST}/`, `${HOST}/privacy`, `${HOST}/terms`]);
   });
 
   it("proxies client error reports to the API", () => {

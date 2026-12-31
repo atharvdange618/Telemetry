@@ -21,7 +21,10 @@
     },
     {
       "source": "/shared/:path*",
-      "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }]
+      "headers": [
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
     },
     {
       "source": "/assets/:path*",
@@ -33,6 +36,14 @@
         { "key": "Cache-Control", "value": "private, no-store" },
         { "key": "x-vercel-enable-rewrite-caching", "value": "0" }
       ]
+    },
+    {
+      "source": "/dashboard/:path*",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
+      "source": "/sites",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ],
   "rewrites": [
