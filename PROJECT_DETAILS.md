@@ -182,12 +182,12 @@ The schema is defined in `prisma/schema.prisma`.
 
 ## 5. Changelog
 
-### 2026-12-31 · Launch readiness update
+### 2026-12-31 · Website audit and fixes
 
 - **Sessions and sharing** — Moved dashboard authentication to the same-origin `/backend` proxy, tightened cookie flags, and limited each shared link to its saved view. Deleting a site now removes its share links.
 - **Dashboard and public pages** — Improved keyboard access and mobile layouts, added privacy and terms pages, and shipped production indexing rules, share metadata, and app icons.
 - **Telemetry’s landing page** — Enabled first-party landing analytics with an exact path allowlist. Production verification confirmed campaign attribution and no tracker requests during navigation to the dashboard.
-- **Release verification** — Checked site creation, browser event ingestion, sharing, CSV export, and deletion in production. Firefox and Safari sign-in and sign-out checks remain open.
+- **Production verification** — Checked site creation, browser event ingestion, sharing, CSV export, and deletion in Helium. Firefox and Safari sign-in and sign-out checks were deferred because those browsers were unavailable.
 
 ### 2026-10-23: `feat(track): look up location in a local GeoLite2 database`
 
