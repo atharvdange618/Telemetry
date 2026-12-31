@@ -26,7 +26,7 @@
 | Done | ID | Issue | Area | Estimate |
 |---|---|---|---|---|
 | [x] | L01 | Vulnerable dependencies | Security | 60 min |
-| [ ] | L02 | Session cookie flags | Security | 90 min |
+| [ ] | L02 | Session cookie flags | Security | 90 min, Firefox and Safari checks deferred |
 | [x] | L03 | CSRF protection | Security | 30 min |
 | [x] | L04 | Request limits and input caps | Security | 45 min |
 | [x] | L05 | Share link scope | Security | 30 min |
@@ -55,7 +55,7 @@
 | [x] | L28 | Structured data | SEO | 10 min |
 | [x] | L29 | Landing page analytics | Analytics | 30 min |
 | [x] | C01 | Remove dead code and unused packages | Cleanup | 20 min |
-| [ ] | C02 | Final launch re-audit | Verification | 30 min |
+| [x] | C02 | Final launch re-audit | Verification | 30 min |
 
 Total estimate is about 16 hours. The earlier 6 to 8 hour figure covered only the 19 failures at a lighter level of detail.
 
@@ -102,7 +102,8 @@ Total estimate is about 16 hours. The earlier 6 to 8 hour figure covered only th
 - [x] Document local, Docker, and production setup in the README and environment example.
 - [x] Roll out the API and dashboard and move the GitHub callback to `https://usetelemetry.vercel.app/backend/login/github/callback`. The OAuth app now lists only this redirect URI.
 - [x] Verify production sign-in and sign-out in a Chromium browser, the OAuth state cookie and session clearing headers, API readiness, and tracking-script delivery from the API origin.
-- [ ] Repeat browser verification in Firefox and Safari. Verify receipt of a new real tracking event after rollout.
+- [ ] Repeat production sign-in and sign-out in Firefox and Safari. Deferred until those browsers are available in Browse. The connected profile supports Chromium through Helium.
+- [x] Verify receipt of a new real tracking event after rollout. The C02 browser pageview returned HTTP 201 and appeared in the dashboard.
 
 **Local verification:** Both builds and typechecks passed, along with 69 API tests and 33 dashboard tests. Dashboard lint reported three existing warnings. The real Vite proxy forwarded OAuth's redirect and state cookie, `/me`, and logout, and excluded tracking. The Vercel route pattern passed local parser checks.
 
@@ -628,10 +629,19 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Run lint, typecheck, tests, and builds in both folders.
-- [ ] Deploy the API and dashboard, applying the L07 migration first.
-- [ ] Sign in on production and run through creating a site, receiving an event, sharing, exporting, and deleting.
-- [ ] Re-run Lighthouse on mobile and desktop and axe in both themes.
-- [ ] Add a changelog entry to `PROJECT_DETAILS.md`.
+- [x] Run lint, typecheck, tests, and builds in both folders.
+- [x] Deploy the API and dashboard, applying the L07 migration first.
+- [x] Sign in on production and run through creating a site, receiving an event, sharing, exporting, and deleting.
+- [x] Re-run Lighthouse on mobile and desktop and axe in both themes.
+- [x] Add a changelog entry to `PROJECT_DETAILS.md`.
 
 **Done when:** Every row in the tracker is ticked or has a written reason for being deferred.
+
+**Local verification:** Both builds and typechecks passed, along with 189 API and 204 dashboard tests. Dashboard lint reported three existing chart warnings. The API has no lint script.
+
+**Production verification:** The API and Vercel dashboard are live at `57b2d68`. The deploy script found no pending migrations. L07 had already run in production. The API readiness check returned HTTP 200 after one transient 502 during the restart.
+
+- In the signed-in Helium profile through Browse, a disposable site accepted a browser pageview with HTTP 201. Its overview and shared view showed the visit. The CSV endpoint returned HTTP 200 with the test page path. Deleting the site removed it from Sites, and its old share link returned HTTP 404.
+- Lighthouse 13.9.0 through PageSpeed Insights scored the public homepage 100 for performance on mobile and desktop. Mobile LCP was 0.9 s and CLS was 0.016. Desktop LCP was 0.2 s and CLS was 0.001.
+- Axe 4.14.1 found zero violations in the settled homepage, Sites, and landing site overview in both themes. An earlier dark Sites scan flagged contrast on the Refresh tracking status button. The finding cleared once the button was enabled.
+- L02's Firefox and Safari sign-in and sign-out checks are deferred because Browse had only the Helium Chromium profile connected. The real tracking event check passed.
