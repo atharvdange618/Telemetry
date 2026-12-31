@@ -402,15 +402,19 @@ const SitesPage = () => {
                 <h3 className="font-semibold">Allowed Domains</h3>
                 <div className="flex flex-wrap gap-2">
                   {tenant.domains?.map((domain) => (
-                    <Badge key={domain} variant="secondary" className="gap-1">
-                      {domain}
+                    <Badge
+                      key={domain}
+                      variant="secondary"
+                      className="max-w-full min-w-0 gap-1 py-0 pr-0 md:py-0.5 md:pr-2"
+                    >
+                      <span className="min-w-0 truncate" title={domain}>{domain}</span>
                       <ConfirmDialog
                         trigger={
                           <button
                             type="button"
                             aria-label={`Remove ${domain}`}
                             disabled={updateTenant.isPending}
-                            className="-my-1 -mr-1.5 ml-0.5 rounded-full p-1.5 hover:bg-muted-foreground/20"
+                            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted-foreground/20 md:size-6 md:-my-1 md:-mr-1.5 md:ml-0.5"
                           >
                             <X className="h-3 w-3" />
                           </button>

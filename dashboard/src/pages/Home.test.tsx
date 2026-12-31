@@ -60,4 +60,26 @@ describe("Home", () => {
     expect(row.getByRole("cell", { name: "Yes" })).toBeTruthy();
     expect(row.getByRole("cell", { name: "No" })).toBeTruthy();
   });
+
+  it("wraps the tracking snippet and tightens the comparison table on mobile", () => {
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const code = screen.getByRole("region", { name: "Tracking code example" }).querySelector("code");
+    expect(code?.className).toContain("break-all");
+
+    const table = screen.getByRole("table", { name: "Telemetry vs. Google Analytics" });
+    const cells = [...table.querySelectorAll("th, td")];
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) {
+      expect(cell.className).toContain("px-3");
+      expect(cell.className).toContain("sm:px-6");
+    }
+  });
 });

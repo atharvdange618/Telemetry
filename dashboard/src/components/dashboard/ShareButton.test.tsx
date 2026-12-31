@@ -54,6 +54,16 @@ describe("ShareButton", () => {
     expect(screen.getByText("Viewers see only this period (last 7 days), with no filters.")).toBeTruthy();
   });
 
+  it("gives the share trigger a 44px mobile tap target", () => {
+    renderWithClient(
+      <ShareButton tenantId="site-1" searchParams={new URLSearchParams("")} currentPeriod="7d" />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Share" });
+    expect(trigger.className).toContain("h-11");
+    expect(trigger.className).toContain("md:h-8");
+  });
+
   it("saves the scope and returns a token-only URL", async () => {
     const fetchMock = vi.fn(async () => Response.json({ shareLink: link }, { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -119,6 +129,25 @@ describe("ShareLinksDialog", () => {
     expect(screen.queryByText(/No share links yet/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Weekly")).toBeTruthy();
+  });
+
+  it("stacks each link row on mobile while keeping one set of actions", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ shareLinks: [link] })));
+    renderWithClient(<ShareLinksDialog tenantId="site-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Manage Links" }));
+    expect(await screen.findByText("Weekly")).toBeTruthy();
+
+    const table = screen.getByRole("table");
+    expect(table.className).toContain("block");
+    expect(table.className).toContain("sm:table");
+    const header = table.querySelector("thead");
+    expect(header?.className).toContain("hidden");
+    expect(header?.className).toContain("sm:table-header-group");
+    const row = table.querySelector("tbody tr");
+    expect(row?.className).toContain("flex-col");
+    expect(row?.className).toContain("sm:table-row");
+    expect(screen.getAllByRole("button", { name: "Copy link" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Delete link" })).toHaveLength(1);
   });
 
   it("reports a failed copy", async () => {

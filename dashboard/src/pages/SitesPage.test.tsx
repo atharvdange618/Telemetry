@@ -211,6 +211,14 @@ describe("site forms", () => {
     });
   });
 
+  it("gives each domain remove button a 44px mobile target", async () => {
+    await renderPage();
+    const remove = screen.getByRole("button", { name: "Remove https://blog.test" });
+    expect(remove.className).toContain("size-11");
+    expect(remove.className).toContain("md:size-6");
+    expect(remove.closest("[data-slot='badge']")?.className).toContain("max-w-full");
+  });
+
   describe("add domain", () => {
     const domainInput = () => screen.getByLabelText("Add a domain") as HTMLInputElement;
     const add = () => fireEvent.click(screen.getByRole("button", { name: "Add" }));

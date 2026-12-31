@@ -12,11 +12,11 @@ vi.mock("@/components/dashboard/TechSection", () => ({ TechSection: () => null }
 vi.mock("@/components/dashboard/PerformanceSection", () => ({ PerformanceSection: () => null }));
 vi.mock("@/components/dashboard/CampaignsSection", () => ({ CampaignsSection: () => null }));
 
-function renderShared(config: ShareLinkConfig, search = "") {
+function renderShared(config: ShareLinkConfig, search = "", label = "Weekly") {
   const fetchMock = vi.fn(async (url: string) =>
     url.includes("/stats/")
       ? Response.json({})
-      : Response.json({ id: "link-1", label: "Weekly", config, createdAt: "2026-12-20T12:00:00.000Z" }),
+      : Response.json({ id: "link-1", label, config, createdAt: "2026-12-20T12:00:00.000Z" }),
   );
   vi.stubGlobal("fetch", fetchMock);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -56,6 +56,15 @@ describe("SharedDashboardPage", () => {
     const types = stats.map((url) => url.pathname.split("/").pop());
     expect(types).toContain("summary");
     expect(types).not.toContain("compare");
+  });
+
+  it("lets a long label truncate instead of widening the page", async () => {
+    const label = "Weekly stakeholder review with a very long label that should never widen a phone page";
+    renderShared({ period: "7d" }, "", label);
+
+    const heading = await screen.findByRole("heading", { level: 1, name: label });
+    expect(heading.className).toContain("truncate");
+    expect(heading.parentElement?.className).toContain("min-w-0");
   });
 
   it("shows a saved custom range", async () => {

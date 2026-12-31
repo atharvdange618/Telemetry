@@ -39,7 +39,7 @@ export function TableCard<T extends object>({
         {moreHref && (
           <Link
             to={moreHref}
-            className="ml-auto text-xs text-muted-foreground hover:text-foreground"
+            className="-mr-2 ml-auto inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground hover:text-foreground md:mr-0 md:min-h-0 md:px-0"
           >
             View all
           </Link>

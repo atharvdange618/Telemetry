@@ -10,7 +10,7 @@ export function DarkModeToggle() {
       variant="ghost"
       size="icon"
       onClick={toggleDarkMode}
-      className="relative h-9 w-9"
+      className="relative h-11 w-11 md:h-9 md:w-9"
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
     >
       <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:rotate-90 dark:scale-0" />

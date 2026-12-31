@@ -105,7 +105,7 @@ export function ShareButton({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 gap-1">
+        <Button variant="outline" size="sm" className="h-11 gap-1 md:h-8">
           <Share2 className="h-3.5 w-3.5" /> Share
         </Button>
       </DialogTrigger>

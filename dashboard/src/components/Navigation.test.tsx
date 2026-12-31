@@ -75,4 +75,15 @@ describe("Navigation sign-in button", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(toggle);
   });
+
+  it("gives the mobile menu controls 44px tap targets", () => {
+    renderNav();
+    const toggle = screen.getByRole("button", { name: "Toggle menu" });
+    expect(toggle.className).toContain("size-11");
+    fireEvent.click(toggle);
+
+    const menu = screen.getByRole("navigation", { name: "Mobile navigation" });
+    expect(within(menu).getByRole("button", { name: /Switch to (dark|light) mode/ }).className).toContain("h-11");
+    expect(within(menu).getByRole("link", { name: /sign in/i }).className).toContain("h-11");
+  });
 });

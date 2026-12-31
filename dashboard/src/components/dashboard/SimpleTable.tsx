@@ -34,13 +34,13 @@ export function SimpleTable<T extends object>({
   const isOverflowing = data.length > maxRows;
 
   return (
-    <Table scrollLabel={title} containerClassName={isOverflowing ? "max-h-72" : undefined}>
+    <Table scrollLabel={title} className="table-fixed" containerClassName={isOverflowing ? "max-h-72" : undefined}>
       <TableHeader className={isOverflowing ? "sticky top-0 bg-card z-10" : undefined}>
         <TableRow>
           <TableHead className="text-xs uppercase tracking-wider text-muted-foreground">
             {labelKey.charAt(0).toUpperCase() + labelKey.slice(1)}
           </TableHead>
-          <TableHead className="text-right text-xs uppercase tracking-wider text-muted-foreground">
+          <TableHead className="w-28 text-right text-xs uppercase tracking-wider text-muted-foreground">
             {valueLabel}
           </TableHead>
         </TableRow>
@@ -52,10 +52,13 @@ export function SimpleTable<T extends object>({
             // follow that through a generic index.
             const label = row[labelKey] as Cell;
             const val = row[valueKey] as Cell;
+            const labelText = label === null || label === undefined ? "" : String(label);
             return (
               <TableRow key={i}>
                 <TableCell className="font-medium text-sm">
-                  {label}
+                  <span className="block truncate" title={labelText || undefined}>
+                    {label}
+                  </span>
                 </TableCell>
                 <TableCell className="text-right text-sm text-muted-foreground font-mono tabular-nums">
                   {typeof val === "number" ? val.toLocaleString() : val}

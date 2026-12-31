@@ -43,7 +43,7 @@ export function StatsToolbar({
             type="button"
             aria-pressed={period === p && !customRange}
             onClick={() => onSetPeriod(p)}
-            className={`h-7 px-3 text-xs font-medium rounded-full transition-all duration-200 ${
+            className={`h-11 min-w-11 px-3 text-xs font-medium rounded-full transition-all duration-200 md:h-7 md:min-w-0 ${
               period === p && !customRange
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -60,7 +60,7 @@ export function StatsToolbar({
         onClick={onToggleCustomRange}
         aria-expanded={customRange}
         aria-controls={customRange ? "dashboard-date-range" : undefined}
-        className="h-8"
+        className="h-11 md:h-8"
       >
         Custom
       </Button>
@@ -69,7 +69,7 @@ export function StatsToolbar({
         variant={showFilters ? "default" : "outline"}
         size="sm"
         onClick={onToggleFilters}
-        className="gap-1 h-8"
+        className="min-w-11 gap-1 h-11 md:h-8 md:min-w-0"
         aria-label="Filters"
         aria-expanded={showFilters}
         aria-controls={showFilters ? "dashboard-filters" : undefined}
@@ -86,7 +86,7 @@ export function StatsToolbar({
           <Button
             variant="outline"
             size="sm"
-            className="h-8"
+            className="min-w-11 h-11 md:h-8 md:min-w-0"
             aria-label="Export data"
             title="Export data"
           >

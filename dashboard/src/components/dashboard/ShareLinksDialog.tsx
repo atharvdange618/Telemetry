@@ -100,7 +100,7 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
           <Link2 className="h-4 w-4" /> Manage Links
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Share Links</DialogTitle>
           <DialogDescription>
@@ -122,8 +122,8 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
             No share links yet. Create one from the dashboard.
           </p>
         ) : (
-          <Table scrollLabel="Share links">
-            <TableHeader>
+          <Table scrollLabel="Share links" className="block sm:table">
+            <TableHeader className="hidden sm:table-header-group">
               <TableRow>
                 <TableHead>Label</TableHead>
                 <TableHead>View</TableHead>
@@ -131,24 +131,24 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
                 <TableHead className="w-24">Actions</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="block sm:table-row-group">
               {data.shareLinks.map((link) => (
-                <TableRow key={link.id}>
-                  <TableCell className="font-medium">
+                <TableRow key={link.id} className="flex flex-col gap-1 py-3 sm:table-row sm:py-0">
+                  <TableCell className="whitespace-normal break-words p-0 font-medium sm:whitespace-nowrap sm:p-2">
                     {link.label || "Untitled"}
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
+                  <TableCell className="whitespace-normal break-words p-0 text-muted-foreground text-sm sm:whitespace-nowrap sm:p-2">
                     {formatConfig(link)}
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
+                  <TableCell className="p-0 text-muted-foreground text-sm sm:p-2">
                     {formatDate(link.createdAt)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="p-0 sm:p-2">
                     <div className="flex gap-1">
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="size-11 sm:size-7"
                         onClick={() => handleCopy(link)}
                         title="Copy link"
                       >
@@ -163,7 +163,7 @@ export function ShareLinksDialog({ tenantId }: ShareLinksDialogProps) {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            className="size-11 text-destructive hover:text-destructive sm:size-7"
                             title="Delete link"
                             disabled={deleteMutation.isPending}
                           >

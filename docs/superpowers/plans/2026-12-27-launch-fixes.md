@@ -48,7 +48,7 @@
 | [x] | L21 | Page load speed | Performance | 60 min |
 | [x] | L22 | Color contrast | Accessibility | 40 min |
 | [x] | L23 | Labels, names, and keyboard access | Accessibility | 40 min |
-| [ ] | L24 | Mobile layout and tap targets | Mobile | 40 min |
+| [x] | L24 | Mobile layout and tap targets | Mobile | 40 min |
 | [ ] | L25 | Sitemap and robots.txt | SEO | 10 min |
 | [ ] | L26 | Social share image | SEO | 10 min |
 | [ ] | L27 | Favicon and app icons | SEO | 15 min |
@@ -520,13 +520,15 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Truncate long labels in `SimpleTable.tsx` with the full value in a `title`, so the value column stays visible.
-- [ ] Wrap the code sample in `HowItWorksSection.tsx` with `break-all`.
-- [ ] Stack share link rows on small screens in `ShareLinksDialog.tsx`.
-- [ ] Reduce horizontal padding in the comparison table on mobile.
-- [ ] Raise mobile tap targets to about 44px for the menu button, sidebar trigger, toolbar controls, domain remove buttons, "View all", and footer links.
+- [x] Truncate long labels in `SimpleTable.tsx` with the full value in a `title`, so the value column stays visible.
+- [x] Wrap the code sample in `HowItWorksSection.tsx` with `break-all`.
+- [x] Stack share link rows on small screens in `ShareLinksDialog.tsx`.
+- [x] Reduce horizontal padding in the comparison table on mobile.
+- [x] Raise mobile tap targets to about 44px for the menu button, sidebar trigger, toolbar controls, domain remove buttons, "View all", and footer links.
 
 **Done when:** At 375px wide, no page scrolls sideways, table values are visible, and primary controls are at least 44px tall.
+
+**Local verification:** In the local production build at 375px, no route scrolled sideways: landing, privacy, terms, Sites, the dashboard redirect and all six dashboard views, `/nope`, and both valid and invalid share links. The long shared link label also widened the page before this check; giving its header text wrapper `min-w-0` and the logo `shrink-0` let the existing truncate work. In SimpleTable, long labels truncated with the full value in `title` and the value column stayed inside the table. The tracking snippet wrapped within its region, the comparison table fit its container, and the share dialog fit and stacked each link row with actions at 44px tall. The mobile menu button, sidebar trigger, period and toolbar controls, share and export buttons, domain remove buttons, View all links, and footer links all measured 44px tall. Both typechecks, the dashboard build, 187 root tests, and 191 dashboard tests passed. Dashboard lint reported three existing chart warnings.
 
 ---
 

@@ -39,4 +39,15 @@ describe("Footer links", () => {
       `${import.meta.env.VITE_API_URL}/docs.md`,
     );
   });
+
+  it("gives footer links a 44px mobile tap target", () => {
+    render(
+      <MemoryRouter>
+        <Footer />
+      </MemoryRouter>,
+    );
+    for (const name of ["Telemetry", "GitHub", "Documentation", "Privacy Policy", "Terms of Service"]) {
+      expect(screen.getByRole("link", { name }).className, name).toContain("min-h-11");
+    }
+  });
 });

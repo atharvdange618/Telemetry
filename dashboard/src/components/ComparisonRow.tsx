@@ -30,17 +30,17 @@ export function ComparisonSection() {
           <table aria-labelledby={titleId} className="w-full table-fixed text-sm">
             <thead>
               <tr className="text-muted-foreground border-b border-border">
-                <th scope="col" className="px-6 py-4 text-left font-medium">Feature</th>
-                <th scope="col" className="px-6 py-4 text-center font-medium text-primary">Telemetry</th>
-                <th scope="col" className="px-6 py-4 text-center font-medium">Google Analytics</th>
+                <th scope="col" className="px-3 py-4 text-left font-medium sm:px-6">Feature</th>
+                <th scope="col" className="px-3 py-4 text-center font-medium text-primary sm:px-6">Telemetry</th>
+                <th scope="col" className="px-3 py-4 text-center font-medium sm:px-6">Google Analytics</th>
               </tr>
             </thead>
             <tbody>
               {features.map((feature) => (
                 <tr key={feature.name} className="border-b border-border/50 last:border-0">
-                  <th scope="row" className="px-6 py-3.5 text-left font-normal text-foreground">{feature.name}</th>
+                  <th scope="row" className="px-3 py-3.5 text-left font-normal text-foreground sm:px-6">{feature.name}</th>
                   {[feature.telemetry, feature.analytics].map((included, column) => (
-                    <td key={column} className="px-6 py-3.5 text-center">
+                    <td key={column} className="px-3 py-3.5 text-center sm:px-6">
                       {included ? (
                         <Check aria-hidden="true" className="mx-auto w-4 h-4 text-success-text" />
                       ) : (

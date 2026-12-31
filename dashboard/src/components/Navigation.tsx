@@ -103,7 +103,7 @@ export function Navigation() {
             <button
               ref={menuButton}
               type="button"
-              className="md:hidden p-1.5 text-foreground hover:bg-secondary rounded-lg transition-colors"
+              className="-my-1.5 inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary md:hidden"
               onClick={() => setMobileOpen((open) => !open)}
               aria-label="Toggle menu"
               aria-expanded={mobileOpen}
@@ -152,7 +152,7 @@ export function Navigation() {
                 <DarkModeToggle />
                 <Button
                   asChild
-                  className="cursor-pointer rounded-full bg-primary text-primary-foreground"
+                  className="h-11 cursor-pointer rounded-full bg-primary text-primary-foreground"
                 >
                   {signedIn ? (
                     <Link to="/dashboard">Go to dashboard</Link>

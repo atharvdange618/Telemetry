@@ -17,7 +17,7 @@ export function HowItWorksSection() {
             <span className="text-xs text-muted-foreground font-mono">index.html</span>
           </div>
           <div role="region" aria-label="Tracking code example" tabIndex={0} className="p-5 text-left overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2">
-            <code className="text-sm md:text-base font-mono text-success-text">
+            <code className="block break-all text-sm md:text-base font-mono text-success-text">
               {'<script async defer src="https://usetelemetry.hogyoku.cloud/analytics.js" data-tenant-id="YOUR_TENANT_ID" data-api-key="YOUR_API_KEY"></script>'}
             </code>
           </div>

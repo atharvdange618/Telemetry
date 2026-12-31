@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { SidebarProvider, useSidebar } from "./sidebar";
+import { SidebarMenuButton, SidebarProvider, SidebarTrigger, useSidebar } from "./sidebar";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -70,5 +70,21 @@ describe("SidebarProvider", () => {
     );
 
     expect(screen.getByRole("button").textContent).toBe("closed");
+  });
+
+  it("gives the mobile trigger and menu buttons 44px tap targets", () => {
+    render(
+      <SidebarProvider>
+        <SidebarTrigger />
+        <SidebarMenuButton>Overview</SidebarMenuButton>
+      </SidebarProvider>,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+    expect(trigger.className).toContain("size-11");
+    expect(trigger.className).toContain("md:size-7");
+    const link = screen.getByRole("button", { name: "Overview" });
+    expect(link.className).toContain("h-11");
+    expect(link.className).toContain("md:h-8");
   });
 });

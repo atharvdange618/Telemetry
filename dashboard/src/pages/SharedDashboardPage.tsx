@@ -197,10 +197,10 @@ export default function SharedDashboardPage() {
 
       <header className="mb-8">
         <div className="flex items-center gap-4">
-          <div className="p-2.5 rounded-2xl bg-primary/8 border border-primary/10">
+          <div className="shrink-0 p-2.5 rounded-2xl bg-primary/8 border border-primary/10">
             <img src="/logo.svg" alt="Telemetry" className="h-6 w-6" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight truncate font-heading">
               {isLoadingView ? "Loading..." : label}
             </h1>
