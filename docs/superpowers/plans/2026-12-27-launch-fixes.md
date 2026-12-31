@@ -562,10 +562,12 @@ These pages are drafts based on what the code collects. They are a starting poin
 
 **Steps**
 
-- [ ] Generate `favicon.ico` (16, 32, 48) and a 180x180 `apple-touch-icon.png` with a solid background from `favicon.svg`.
-- [ ] Add `site.webmanifest` with 192 and 512 icons.
+- [x] Generate `favicon.ico` (16, 32, 48) and a 180x180 `apple-touch-icon.png` with a solid background from `favicon.svg`.
+- [x] Add `site.webmanifest` with 192 and 512 icons.
 
 **Done when:** Each icon URL returns an image content type in production.
+
+**Local verification:** The local production build served all five icon URLs with HTTP 200 and image content types. The manifest returned HTTP 200 with `application/manifest+json`. The ICO decoded at 16, 32, and 48 pixels. The 180, 192, and 512 pixel PNGs have opaque backgrounds. Both typechecks, the dashboard build, 187 root tests, and 203 dashboard tests passed. Dashboard lint reported three existing chart warnings. The tracker row stays open until the production URLs pass after deployment.
 
 ### L28. Structured data
 
